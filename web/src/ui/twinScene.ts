@@ -42,10 +42,10 @@ export class TwinScene {
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04
     this.controls = new OrbitControls(this.camera, el); this.controls.enableDamping = true; this.controls.dampingFactor = 0.07; this.controls.enableZoom = false; this.controls.enablePan = false; this.controls.minPolarAngle = 0.35; this.controls.maxPolarAngle = 1.36
     el.style.touchAction = 'pan-y'
-    this.controls.addEventListener('start', () => { this.touched = performance.now(); this.fly = null }); this.controls.addEventListener('end', () => { this.touched = performance.now() })
+    this.controls.addEventListener('start', () => { this.away = true; this.touched = performance.now(); this.fly = null }); this.controls.addEventListener('end', () => { this.touched = performance.now() })
     const target = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType }); this.composer = new EffectComposer(this.renderer, target)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(2, 2), 0.34, 0.55, 1.15); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass())
-    this.halo = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 7, 48, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, map: canvasTexture(4, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(1, '#5aa7ff'); c.fillStyle = g; c.fillRect(0, 0, 4, 128) }), opacity: 0.55 })); this.halo.visible = false; this.scene.add(this.halo)
+    this.halo = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 3.4, 48, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, map: canvasTexture(4, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(1, '#5aa7ff'); c.fillStyle = g; c.fillRect(0, 0, 4, 128) }), opacity: 0.55 })); this.halo.visible = false; this.scene.add(this.halo)
     let down = { x: 0, y: 0 }
     el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY } })
     el.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) { const id = this.hit(e); if (id) opts.onPick?.(id) } })
@@ -118,7 +118,7 @@ export class TwinScene {
         const pole = built.height * 0.8 + 0.5; cyl(root, 0.06, pole, MAT.shade, 1.95, 0.1, -1.42); const beacon = cyl(root, 0.17, 0.42, new THREE.MeshStandardMaterial({ color: '#000', emissiveIntensity: 3 }), 1.95, pole + 0.1, -1.42); beacon.castShadow = false
         const column = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 1.5), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); column.position.y = built.height; column.scale.y = 0.01; column.userData.goal = 0; root.add(column)
         const u: Unit = { m, built, root, ring, beacon, column, top: new THREE.Vector3(root.position.x, built.height + 1.3, z), phase: i * 1.7 + li * 2.3, run: 0, clock: i * 3.1 }
-        if (built.spark) { const pos = new Float32Array(SPARKS * 3).fill(-9000), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const points = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color('#ffd27a').multiplyScalar(3), size: 0.11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); points.frustumCulled = false; this.plant.add(points); u.sparks = { points, v: new Float32Array(SPARKS * 3), life: new Float32Array(SPARKS) } }
+        if (built.spark) { const pos = new Float32Array(SPARKS * 3).fill(-9000), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const points = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color('#ffcf70').multiplyScalar(2.4), size: 0.1, fog: false })); points.frustumCulled = false; this.plant.add(points); u.sparks = { points, v: new Float32Array(SPARKS * 3), life: new Float32Array(SPARKS) } }
         this.units.push(u)
       })
       if (this.opts.single) return
@@ -140,9 +140,11 @@ export class TwinScene {
   private frameHome(W: number, D: number) {
     if (this.opts.single) { this.home.t.set(0, 1.55, 0); this.home.p.set(6.6, 5, 9.5) }
     else { const a = this.size.w / this.size.h, tall = Math.max(1, 1.75 / a), k = Math.max(W, D * 1.5) * 1.0 * tall; this.home.t.set(W * this.clearRight * 0.55, 0.5, D * 0.08); this.home.p.set(this.home.t.x + k * 0.52, k * 0.62, this.home.t.z + k * 0.86); this.scene.fog = new THREE.Fog(BACK, k * 1.3, k * 2.6) }
-    this.dims = { W, D }; if (!this.fly) { this.camera.position.copy(this.home.p); this.controls.target.copy(this.home.t) }
+    this.dims = { W, D }; if (!this.fly && !this.away) { this.camera.position.copy(this.home.p); this.controls.target.copy(this.home.t) }
   }
   private dims = { W: 60, D: 40 }
+  /** True once the camera has left the whole-plant view, so a resize or a quality step leaves it where it is. */
+  private away = false
 
   resize(w: number, h: number) {
     if (!w || !h) return
@@ -151,17 +153,17 @@ export class TwinScene {
     if (this.data) this.frameHome(this.dims.W, this.dims.D)
   }
 
-  select(id: string | null) { this.selected = id; const u = this.units.find((x) => x.m.id === id); this.halo.visible = !!u && !this.opts.single; if (u) this.halo.position.set(u.root.position.x, 3.5, u.root.position.z) }
+  select(id: string | null) { this.selected = id; const u = this.units.find((x) => x.m.id === id); this.halo.visible = !!u && !this.opts.single; if (u) this.halo.position.set(u.root.position.x, 1.75, u.root.position.z) }
   /** Flies to a machine, a line (by index), or back to the whole plant. */
   goTo(where: { machine: string } | { line: number } | 'home') {
-    let t = this.home.t, p = this.home.p
+    let t = this.home.t, p = this.home.p; this.away = where !== 'home'
     if (where !== 'home') {
       const u = 'machine' in where ? this.units.find((x) => x.m.id === where.machine) : null, z = u ? u.root.position.z : (this.units.find((x) => x.m.id === this.data?.lines[(where as { line: number }).line]?.machines[0]?.id)?.root.position.z ?? 0), near = u ? 1 : 2.5, off = u ? this.clearRight * 7 : this.clearRight * 18
       t = new THREE.Vector3((u ? u.root.position.x : 0) + off, 1.4, z); p = new THREE.Vector3(t.x + 7.5 * near, 8.5 * near, z + 15.5 * near)
     }
     this.fly = { p0: this.camera.position.clone(), p1: p.clone(), t0: this.controls.target.clone(), t1: t.clone(), k: this.opts.motion ? 0 : 1 }; this.touched = performance.now()
   }
-  zoom(f: number) { this.fly = null; this.touched = performance.now(); const v = this.camera.position.clone().sub(this.controls.target), len = THREE.MathUtils.clamp(v.length() * f, 9, this.home.p.distanceTo(this.home.t) * 1.35); this.camera.position.copy(this.controls.target).add(v.setLength(len)) }
+  zoom(f: number) { this.fly = null; this.away = true; this.touched = performance.now(); const v = this.camera.position.clone().sub(this.controls.target), len = THREE.MathUtils.clamp(v.length() * f, 9, this.home.p.distanceTo(this.home.t) * 1.35); this.camera.position.copy(this.controls.target).add(v.setLength(len)) }
 
   start() { if (this.frame) return; this.last = performance.now(); const loop = (n: number) => { this.frame = requestAnimationFrame(loop); this.draw(n) }; this.frame = requestAnimationFrame(loop) }
   stop() { cancelAnimationFrame(this.frame); this.frame = 0 }
@@ -182,7 +184,7 @@ export class TwinScene {
     }
     for (const f of this.flows) { if (this.data.lines[f.line]!.flowing) f.shift += move * 1.15; const len = f.to - f.from; for (let i = 0; i < f.n; i++) { const x = f.from + (((i / f.n) * len + f.shift) % len); this.mat.makeTranslation(x, 0.94, f.z); f.mesh.setMatrixAt(i, this.mat) } f.mesh.instanceMatrix.needsUpdate = true }
     for (const c of this.carts) { if (this.data.open) c.u = (c.u + (move * c.speed) / c.path.getLength()) % 1; const p = c.path.getPointAt(c.u), q = c.path.getPointAt((c.u + 0.004) % 1); c.g.position.copy(p); const a = Math.atan2(-(q.z - p.z), q.x - p.x); let d = a - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 7) }
-    if (this.halo.visible) (this.halo.material as THREE.MeshBasicMaterial).opacity = 0.4 + Math.sin(t * 2.4) * 0.12
+    if (this.halo.visible) (this.halo.material as THREE.MeshBasicMaterial).opacity = 0.2 + Math.sin(t * 2.4) * 0.06
     if (this.fly) { const f = this.fly; f.k = Math.min(1, f.k + dt / 1.5); const e = f.k < 0.5 ? 4 * f.k ** 3 : 1 - (-2 * f.k + 2) ** 3 / 2; this.camera.position.lerpVectors(f.p0, f.p1, e); this.camera.position.y += Math.sin(e * Math.PI) * 2.5; this.controls.target.lerpVectors(f.t0, f.t1, e); if (f.k >= 1) this.fly = null }
     else if (this.opts.motion && now - this.touched > 5000) { this.controls.autoRotate = true; this.controls.autoRotateSpeed = this.opts.single ? 1.1 : Math.cos(t * 0.12) * 0.32 } else this.controls.autoRotate = false
     this.controls.update(dt); this.composer.render(dt)

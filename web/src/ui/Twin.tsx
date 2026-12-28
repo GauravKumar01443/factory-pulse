@@ -36,7 +36,7 @@ export function Twin({ head }: { head: ReactNode }) {
   const { ix, ds, scope, a, go, startOrder, can, live } = useStore()
   const [mode, setMode] = useState<TwinData['mode']>('health'), [pick, setPick] = useState<string | null>(null), [hover, setHover] = useState<string | null>(null), [step, setStep] = useState(-1), [auto, setAuto] = useState(true)
   const box = useRef<HTMLDivElement>(null), tags = useRef(new Map<string, HTMLElement>())
-  const { canvas, scene, failed } = useScene((el, S) => new S(el, { motion: !calm(), onPick: (id) => setPick(id), onHover: setHover, onLabels: (all) => { for (const l of all) { const t = tags.current.get(l.id); if (t) { t.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; t.style.zIndex = String(1000 - Math.round(l.far * 4)) } } } }))
+  const { canvas, scene, failed } = useScene((el, S) => new S(el, { motion: !calm(), onPick: (id) => setPick(id), onHover: setHover, onLabels: (all) => { for (const l of all) { const t = tags.current.get(l.id); if (t) { t.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; t.style.zIndex = String(1000 - Math.round(l.far * 4)); t.style.opacity = l.far < 24 && t.getAttribute('aria-pressed') === 'true' ? '0' : '' } } } }))
   const plant = { factory: scope.factory, line: scope.line, machine: null }
   const health = useMemo(() => new Map(machinesIn(ix, plant).map((m) => [m.id, machineHealth(ix, m)])), [ix, scope.factory, scope.line])
   const stats = useMemo(() => new Map(byMachine(ix, { ...scope, machine: null }, a).map((x) => [x.machine.id, x.k])), [ix, scope, a])

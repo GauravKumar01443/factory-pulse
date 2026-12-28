@@ -4,7 +4,7 @@ import { API, remote, type AuditRow } from '../lib/api'
 import { KPIS } from '../lib/kpiSpecs'
 import type { Permission, Role } from '../lib/types'
 import { PERMISSIONS, ROLES, useStore } from '../store'
-import { cx, Empty, Note, PageHead, Panel, Segmented, SimpleTable } from '../ui/kit'
+import { Band, cx, Empty, Note, PageHead, Panel, Segmented, SimpleTable } from '../ui/kit'
 
 export function Settings() {
   const { ds, user, theme, setTheme, can } = useStore()
@@ -13,7 +13,9 @@ export function Settings() {
   useEffect(() => { if (seesLog) void remote.audit().then(setLog, () => setLog([])) }, [seesLog, ds])
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Settings" />
+      </Band>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Appearance and view" className="lg:col-span-2">
           <div className="flex flex-col gap-4"><div className="flex flex-wrap items-center justify-between gap-2"><span>Theme</span><Segmented label="Theme" value={theme} onChange={setTheme} items={[{ id: 'system', label: 'Automatic' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></div>

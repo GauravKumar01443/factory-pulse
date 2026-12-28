@@ -3,12 +3,12 @@ import { byLine, kpis, machinesIn, previous, trend } from '../lib/analytics'
 import { financials } from '../lib/business'
 import { kwh, num, pct, plural, sek, signed } from '../lib/format'
 import { machineHealth } from '../lib/health'
-import { change, KPIS, ROLE_VIEW, type Block } from '../lib/kpiSpecs'
+import { change, KPIS, ROLE_VIEW, type Block, type KpiId } from '../lib/kpiSpecs'
 import { periodLabel, recommendations } from '../lib/recommend'
 import { ROLES, useStore } from '../store'
 import { LINE_COLORS, TimeChart } from '../ui/charts'
 import { Floor } from '../ui/Floor'
-import { Button, cx, Delta, Empty, Meter, PageHead, Panel, Spark, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
+import { Band, Button, cx, Delta, Empty, Meter, PageHead, Panel, Ring, Spark, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
 import { LiveStrip } from '../ui/LiveStrip'
 import { AlertRow, Measures, RecList } from '../ui/shared'
 
@@ -32,9 +32,8 @@ export function Overview() {
   const energyDays = days.map((d, i) => ({ label: d.label, ...Object.fromEntries(perLine.map((l) => [l.id, l.v[i]!.energyKwh])) }))
 
   const blocks: Record<Block, { span: 1 | 2; node: ReactNode }> = {
-    floor: { span: 2, node: <Floor /> },
     insights: { span: 2, node: <Panel title="Recommended actions" sub="Found by fixed rules in the selected data. Values are modelled."><RecList items={recs} limit={3} /></Panel> },
-    oee: { span: 1, node: <Panel title="OEE by day" sub="Closed days are bridged" table={{ cols: ['Day', 'OEE', 'Availability', 'Performance', 'Quality'], rows: days.map((d) => [d.label, pct(d.oee), pct(d.availability), pct(d.performance), pct(d.quality)]) }}><TimeChart label="OEE, availability and performance by day" data={wide} format={(v) => `${num(v)}%`} domain={[40, 100]} series={[{ key: 'oeeP', name: 'OEE', color: 'var(--s1)' }, { key: 'aP', name: 'Availability', color: 'var(--s2)' }, { key: 'pP', name: 'Performance', color: 'var(--s3)' }]} /></Panel> },
+    oee: { span: 1, node: <Panel title="OEE by day" sub="Closed days are bridged" table={{ cols: ['Day', 'OEE', 'Availability', 'Performance', 'Quality'], rows: days.map((d) => [d.label, pct(d.oee), pct(d.availability), pct(d.performance), pct(d.quality)]) }}><TimeChart label="OEE, availability and performance by day" data={wide} format={(v) => `${num(v)}%`} domain={[40, 100]} series={[{ key: 'oeeP', name: 'OEE', color: 'var(--s1)', kind: 'area' }, { key: 'aP', name: 'Availability', color: 'var(--s2)' }, { key: 'pP', name: 'Performance', color: 'var(--s3)' }]} /></Panel> },
     output: { span: 1, node: <Panel title="Output against target" sub="Good units per day" table={{ cols: ['Day', 'Good units', 'Target'], rows: days.map((d) => [d.label, num(d.output), num(d.target)]) }}><TimeChart label="Good units and target by day" data={wide} series={[{ key: 'out', name: 'Good units', color: 'var(--s1)', kind: 'bar' }, { key: 'tgt', name: 'Target', color: 'var(--ink)', kind: 'dash' }]} /></Panel> },
     energy: { span: 1, node: <Panel title="Energy by line" sub={`${kwh(k.energyKwh)} in the period`} table={{ cols: ['Line', 'Energy (kWh)', 'Per unit', 'While closed (kWh)'], rows: m.lines.map((l) => [l.line.name, num(l.k.energyKwh), num(l.k.kwhPerUnit, 2), num(l.k.idleKwh)]) }}><TimeChart label="Energy by line and day" data={energyDays} format={(v) => num(v)} series={perLine.map((l) => ({ key: l.id, name: l.name, color: LINE_COLORS[l.id]!, kind: 'bar' as const, stack: 'e' }))} /></Panel> },
     downtime: { span: 1, node: <Panel title="Planned and unplanned downtime" sub="Machine hours per day" table={{ cols: ['Day', 'Planned (h)', 'Unplanned (h)'], rows: days.map((d) => [d.label, num(d.plannedMinutes / 60, 1), num(d.unplannedMinutes / 60, 1)]) }}><TimeChart label="Planned and unplanned downtime by day" data={wide} format={(v) => `${num(v, 0)} h`} series={[{ key: 'unplanned', name: 'Unplanned', color: 'var(--s2)', kind: 'bar', stack: 'd' }, { key: 'planned', name: 'Planned', color: 'var(--s1)', kind: 'bar', stack: 'd' }]} /></Panel> },
@@ -52,21 +51,29 @@ export function Overview() {
       </StatRow>) },
   }
 
+  const part = (label: string, v: number | null, color: string) => <div><div className="flex justify-between text-xs"><span className="text-mute">{label}</span><span className="num font-semibold">{pct(v)}</span></div><div className="mt-1"><Meter value={v ?? 0} color={color} label={`${label} ${pct(v)}`} /></div></div>
+  const spec = (id: KpiId) => KPIS.find((x) => x.id === id)!, oeeChange = change(spec('oee'), k, was), rest = view.kpis.filter((id) => !['oee', 'availability', 'efficiency', 'output'].includes(id)), out = change(spec('output'), k, was)
+
   return (
     <div className="flex flex-col gap-4">
-      <LiveStrip />
-      <PageHead title={title} lead={lead} />
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3 lg:grid-cols-5">
-        {view.kpis.map((id, i) => {
-          const s = KPIS.find((x) => x.id === id)!, c = change(s, k, was)
-          return (
-            <button key={id} type="button" onClick={() => go(s.hash)} title={s.definition} className={cx('flex flex-col bg-panel px-3.5 pt-2.5 pb-2 text-left hover:bg-raise', i === 9 && 'max-lg:md:hidden')}>
-              <span className="text-xs text-mute">{s.label}</span>
-              <span className="narrow mt-0.5 text-[23px] leading-7 font-semibold">{s.show(s.get(k))}</span>
-              <span className="mt-0.5 flex w-full flex-1 items-end justify-between gap-2"><span className="flex flex-col"><Delta value={c.value} text={c.text} good={s.good} /><span className="num text-xs text-mute">{s.note?.(k) ?? ' '}</span></span><span className="hidden sm:block"><Spark values={days.map((d) => (d.target || s.id.startsWith('energy') || s.id === 'carbon' ? s.get(d) : null))} w={64} /></span></span>
-            </button>
-          )
-        })}
+      <Band><PageHead title={title} lead={lead} /><LiveStrip /><Floor /></Band>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
+        <section aria-label="OEE" className="card flex flex-col rounded-lg border border-line bg-panel p-5">
+          <div className="flex items-baseline justify-between gap-3"><h2 className="text-base font-semibold" title={spec('oee').definition}>Equipment effectiveness</h2><Delta value={oeeChange.value} text={oeeChange.text} good="up" /></div>
+          <div className="my-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-4 py-4"><Ring value={k.oee ?? 0} color="var(--s1)" size={148} width={11} label={`OEE ${pct(k.oee)}`}><span className="wide text-[30px] leading-9 font-semibold">{pct(k.oee)}</span><span className="text-xs text-mute">OEE</span></Ring><div className="flex min-w-36 flex-1 flex-col gap-3.5">{part('Availability', k.availability, 'var(--s1)')}{part('Performance', k.performance, 'var(--s3)')}{part('Quality', k.quality, 'var(--s4)')}</div></div>
+          <Button small kind="plain" className="-mb-1 -ml-2.5 self-start" onClick={() => go('production')}>See where time is lost</Button>
+        </section>
+        <div className="card grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+          <button type="button" onClick={() => go('production')} title={spec('output').definition} className="col-span-2 flex flex-col bg-panel text-left hover:bg-raise">
+            <span className="flex w-full items-start justify-between gap-3 px-4 pt-3.5"><span className="text-xs text-mute">Production output<span className="wide mt-0.5 block text-[28px] leading-9 font-semibold text-ink">{num(k.output)}</span></span><Delta value={out.value} text={out.text} good="up" /></span>
+            <span className="mt-1 block w-full px-4"><Meter value={k.attainment ?? 0} color="var(--s1)" label={`${pct(k.attainment)} of target`} /><span className="num mt-1.5 block text-xs text-mute">{pct(k.attainment)} of the {num(k.target)} target</span></span><span className="mt-auto w-full pt-2"><Spark values={days.map((d) => (d.target ? d.output : null))} /></span>
+          </button>
+          {rest.map((id) => { const s = spec(id), c = change(s, k, was); return (
+            <button key={id} type="button" onClick={() => go(s.hash)} title={s.definition} className="flex flex-col bg-panel text-left hover:bg-raise">
+              <span className="w-full px-4 pt-3.5 text-xs text-mute">{s.label}</span><span className="wide px-4 text-[21px] leading-8 font-semibold">{s.show(s.get(k))}</span>
+              <span className="flex w-full flex-wrap items-center gap-x-2 px-4"><Delta value={c.value} text={c.text} good={s.good} /><span className="num text-xs text-mute">{s.note?.(k)}</span></span><span className="mt-auto w-full pt-2"><Spark values={days.map((d) => (d.target || s.id.startsWith('energy') || s.id === 'carbon' ? s.get(d) : null))} /></span>
+            </button>) })}
+        </div>
       </div>
       <Measures quiet />
       <div className="grid gap-4 lg:grid-cols-2">{view.blocks.map((b) => <div key={b} className={cx('grid', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>

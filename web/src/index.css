@@ -1,19 +1,21 @@
 @import 'tailwindcss';
 
 /* Colour roles. Every value has a light and a dark step; components never use raw colours. */
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#eeefed, #0e1012);
-  --panel: light-dark(#ffffff, #181b1e);
-  --raise: light-dark(#f6f6f4, #202428);
-  --line: light-dark(#dcdedb, #2d3236);
-  --line-strong: light-dark(#b9bdb9, #454c51);
-  --ink: light-dark(#15181a, #eceeed);
-  --mute: light-dark(#5a6063, #a0a7ab);
+:root { color-scheme: light dark; }
+.dusk { color-scheme: dark; }
+/* Declared on both, so the shell resolves its own dark values inside a light page. */
+:root, .dusk {
+  --bg: light-dark(#f1f2f1, #0b1118);
+  --panel: light-dark(#ffffff, #141c25);
+  --raise: light-dark(#f4f5f4, #1c2733);
+  --line: light-dark(#e3e5e3, #253240);
+  --line-strong: light-dark(#c3c8c5, #3c4d5d);
+  --ink: light-dark(#101a24, #ecf1f5);
+  --mute: light-dark(#586470, #9fb0bf);
   --accent: light-dark(#1b64be, #6aabf1);
   --accent-wash: light-dark(#e6effa, #1c2c3f);
-  --solid: light-dark(#15181a, #eceeed);
-  --on-solid: light-dark(#ffffff, #15181a);
+  --solid: light-dark(#1b64be, #6fb0ff);
+  --on-solid: light-dark(#ffffff, #0b1622);
   --good: light-dark(#0b8a1f, #2fb544);
   --good-ink: light-dark(#006c10, #6cd07a);
   --good-wash: light-dark(#e3f2e4, #17301b);
@@ -28,11 +30,23 @@
   --s2: light-dark(#f47230, #e76624);
   --s3: light-dark(#00b894, #00a888);
   --s4: light-dark(#f2a600, #d28e05);
-  --quiet: light-dark(#a9b0ad, #5d666b);
-  --rail: #15191c;
+  --quiet: light-dark(#a7b1b9, #5a6b7a);
+  --rail: #0e1822;
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+
+/* The control-room shell: header, page heads and the factory floor stay dark in both themes. */
+.dusk {
+  --bg: #0e1822;
+  --panel: #152330;
+  --raise: #1e3040;
+  --line: #243748;
+  --line-strong: #3a5063;
+  color: var(--ink);
+  background: var(--bg);
+}
+.band { box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
 
 @theme inline {
   --color-*: initial;
@@ -63,9 +77,10 @@
   --color-transparent: transparent;
   --color-current: currentColor;
   --font-sans: Archivo, 'Segoe UI', system-ui, sans-serif;
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 7px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
   --text-xs: 13px;
   --text-xs--line-height: 18px;
   --text-sm: 14px;
@@ -89,10 +104,19 @@
 @utility narrow { font-stretch: 87%; }
 
 .recharts-surface:focus-visible, .recharts-wrapper *:focus { outline: none; }
-.belt { background: repeating-linear-gradient(90deg, var(--line-strong) 0 2px, transparent 2px 14px), var(--line); }
+@utility wide { font-stretch: 112%; letter-spacing: -0.01em; }
+.card { box-shadow: 0 1px 2px rgb(16 26 36 / 0.05), 0 12px 28px -20px rgb(16 26 36 / 0.3); }
+.dusk .card { box-shadow: none; }
+.machine .lift { transition: transform 0.18s ease-out; }
+.machine:hover .lift, .machine:focus-visible .lift { transform: translateY(-5px); }
+.machine:focus { outline: none; }
+.machine:focus-visible > polygon { stroke: #fff; stroke-width: 2.4; }
 @media (prefers-reduced-motion: no-preference) {
-  .belt-run { animation: belt 1.6s linear infinite; }
   .fade-in { animation: fade 0.16s ease-out; }
+  .parts { animation: parts 2.6s linear infinite; }
+  .pulse { animation: pulse 1.8s ease-in-out infinite; }
+  .ring-arc { transition: stroke-dasharray 0.5s ease-out; }
 }
-@keyframes belt { to { background-position: 14px 0, 0 0; } }
+@keyframes parts { to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes pulse { 50% { fill-opacity: 0.62; } }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }

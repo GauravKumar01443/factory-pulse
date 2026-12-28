@@ -22,8 +22,8 @@ export function LiveStrip() {
     ['OEE today', pct(t?.oee ?? null), t?.oee ? 'Since 06:00' : 'Nothing scheduled yet'],
   ]
   return (
-    <section aria-label="Plant right now" className="grid overflow-hidden rounded-lg border border-line bg-panel md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.6fr)] max-md:grid-cols-2">
-      {cells.map(([l, v, n]) => <div key={l} className="border-line px-3.5 py-2.5 max-md:border-b md:border-r"><p className="text-xs text-mute">{l}</p><p className="narrow text-lg leading-6 font-semibold">{v}</p><p className="text-xs text-mute">{n}</p></div>)}
+    <section aria-label="Plant right now" className="grid overflow-hidden rounded-xl border border-line bg-panel md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.6fr)] max-md:grid-cols-2">
+      {cells.map(([l, v, n]) => <div key={l} className="border-line px-3.5 py-2.5 max-md:border-b md:border-r"><p className="text-xs text-mute">{l}</p><p className="wide text-lg leading-6 font-semibold">{v}</p><p className="text-xs text-mute">{n}</p></div>)}
       <div className="px-3.5 py-2.5 max-md:col-span-2"><p className="text-xs text-mute">{m.stops.length ? plural(m.stops.length, 'stop') + ' in progress' : 'Stops in progress'}</p>
         {m.stops.length ? <ul className="num mt-0.5 max-h-10 overflow-y-auto text-xs">{m.stops.map((e) => <li key={e.id}><button type="button" className={cx('text-left hover:underline', !e.machine && 'font-semibold')} onClick={() => go(e.machine ? `machine-${e.machine.toLowerCase()}` : 'downtime')}>{e.machine ?? ix.line.get(e.line)!.name}: {e.cause.toLowerCase()}, {e.minutes} min</button></li>)}</ul> : <p className="mt-0.5">{m.open ? 'None. Every scheduled machine is available.' : 'None. The plant is closed.'}</p>}
       </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { num } from '../lib/format'
 
@@ -14,7 +14,7 @@ export const Key = ({ items }: { items: { name: string; color: string; dash?: bo
   <ul className="mb-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">{items.map((s) => <li key={s.name} className="flex items-center gap-1.5"><span aria-hidden className={s.dash ? 'w-3.5 border-t-2 border-dashed' : 'size-2.5 rounded-[2px]'} style={s.dash ? { borderColor: s.color } : { background: s.color }} />{s.name}</li>)}</ul>
 )
 export const TipBox = ({ title, rows }: { title: ReactNode; rows: { name: string; value: string; color?: string }[] }) => (
-  <div className="rounded-md border border-line-strong bg-panel px-3 py-2 text-xs shadow-md"><p className="mb-1 font-medium">{title}</p>{rows.map((r) => <p key={r.name} className="num flex items-center justify-between gap-4"><span className="flex items-center gap-1.5 text-mute">{r.color && <span className="size-2 rounded-[2px]" style={{ background: r.color }} />}{r.name}</span><span className="font-medium">{r.value}</span></p>)}</div>
+  <div className="rounded-md border border-line bg-panel px-3 py-2 text-xs shadow-lg"><p className="mb-1 font-medium">{title}</p>{rows.map((r) => <p key={r.name} className="num flex items-center justify-between gap-4"><span className="flex items-center gap-1.5 text-mute">{r.color && <span className="size-2 rounded-[2px]" style={{ background: r.color }} />}{r.name}</span><span className="font-medium">{r.value}</span></p>)}</div>
 )
 type TipArgs = { active?: boolean; label?: unknown; payload?: readonly { payload?: Row }[] }
 const tipFor = (series: Series[], f: Fmt, title?: (r: Row) => string) => ({ active, payload, label }: TipArgs) => {
@@ -25,18 +25,20 @@ const tipFor = (series: Series[], f: Fmt, title?: (r: Row) => string) => ({ acti
 
 export type Ref = { y: number; label: string }
 export function TimeChart({ data, series, format = num, x = 'label', height = 220, domain, refs = [], tooltipTitle, label }: { data: Row[]; series: Series[]; format?: Fmt; x?: string; height?: number; domain?: [number | 'auto' | 'dataMin' | 'dataMax', number | 'auto' | 'dataMin' | 'dataMax']; refs?: Ref[]; tooltipTitle?: (r: Row) => string; label: string }) {
+  const uid = useId()
   return (
     <div role="img" aria-label={label}>
       {(series.length > 1 || refs.length > 0) && <Key items={[...series.map((s) => ({ name: s.name, color: s.color, dash: s.kind === 'dash' })), ...refs.map((r) => ({ name: r.label, color: 'var(--mute)', dash: true }))]} />}
       <ResponsiveContainer width="100%" height={height}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} accessibilityLayer={false}>
+          <defs>{series.map((s, i) => <linearGradient key={s.key} id={`${uid}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity={0.28} /><stop offset="1" stopColor={s.color} stopOpacity={0.02} /></linearGradient>)}</defs>
           {grid}
           <XAxis dataKey={x} {...axis} axisLine={{ stroke: 'var(--line-strong)' }} minTickGap={28} tickMargin={6} />
           <YAxis {...axis} width={52} tickFormatter={(v: number) => format(v)} domain={domain ?? [0, 'auto']} allowDataOverflow={false} />
           <Tooltip content={tipFor(series, format, tooltipTitle)} cursor={{ stroke: 'var(--line-strong)', fill: 'var(--raise)' }} isAnimationActive={false} />
           {refs.map((r) => <ReferenceLine key={r.label} y={r.y} stroke="var(--mute)" strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" />)}
-          {series.map((s, i) => s.kind === 'bar' ? <Bar key={s.key} dataKey={s.key} stackId={s.stack} fill={s.color} maxBarSize={24} stroke="var(--panel)" strokeWidth={s.stack ? 1 : 0} radius={!s.stack || i === series.length - 1 ? [3, 3, 0, 0] : 0} isAnimationActive={false} />
-            : s.kind === 'area' ? <Area key={s.key} dataKey={s.key} stroke={s.color} fill={s.color} fillOpacity={0.1} strokeWidth={2} connectNulls dot={false} isAnimationActive={false} />
+          {series.map((s, i) => s.kind === 'bar' ? <Bar key={s.key} dataKey={s.key} stackId={s.stack} fill={s.color} maxBarSize={24} stroke="var(--panel)" strokeWidth={s.stack ? 1 : 0} radius={!s.stack || i === series.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
+            : s.kind === 'area' ? <Area key={s.key} dataKey={s.key} stroke={s.color} fill={`url(#${uid}-${i})`} strokeWidth={2.25} connectNulls dot={false} isAnimationActive={false} />
               : <Line key={s.key} dataKey={s.key} stroke={s.color} strokeWidth={2} strokeDasharray={s.kind === 'dash' ? '6 4' : undefined} connectNulls dot={false} activeDot={{ r: 4, stroke: 'var(--panel)', strokeWidth: 2 }} isAnimationActive={false} />)}
         </ComposedChart>
       </ResponsiveContainer>
@@ -115,7 +117,7 @@ export function HBars({ rows, format, max, color = 'var(--s1)', onPick, mark }: 
     <div>
       {mark && <Key items={[{ name: `${mark.label} ${format(mark.value)}`, color: 'var(--mute)', dash: true }]} />}
       <ul className="flex flex-col gap-0.5">{rows.map((r) => {
-        const inner = <><span className="flex items-baseline justify-between gap-3"><span>{r.label}</span><span className="num shrink-0 font-medium">{format(r.value)}</span></span><span className="relative mt-1 block h-2.5"><span className="absolute inset-y-0 left-0 rounded-r-[3px]" style={{ width: `${Math.max(0.5, (r.value / top) * 100)}%`, background: r.color ?? color }} />{mark && <span className="absolute -inset-y-0.5 border-l-2 border-dashed border-mute" style={{ left: `${(mark.value / top) * 100}%` }} />}</span>{r.note && <span className="mt-0.5 block text-xs text-mute">{r.note}</span>}</>
+        const inner = <><span className="flex items-baseline justify-between gap-3"><span>{r.label}</span><span className="num shrink-0 font-medium">{format(r.value)}</span></span><span className="relative mt-1.5 block h-2 rounded-full bg-raise"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(0.5, (r.value / top) * 100)}%`, background: r.color ?? color }} />{mark && <span className="absolute -inset-y-0.5 border-l-2 border-dashed border-mute" style={{ left: `${(mark.value / top) * 100}%` }} />}</span>{r.note && <span className="mt-0.5 block text-xs text-mute">{r.note}</span>}</>
         return <li key={r.key}>{onPick ? <button type="button" onClick={() => onPick(r.key)} className="-mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-1.5 text-left hover:bg-raise">{inner}</button> : <div className="py-1.5">{inner}</div>}</li>
       })}</ul>
     </div>

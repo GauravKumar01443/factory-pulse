@@ -7,8 +7,8 @@ import { failureCost } from '../lib/recommend'
 import type { SensorKind } from '../lib/types'
 import { useStore } from '../store'
 import { TimeChart } from '../ui/charts'
-import { Glyph } from '../ui/glyph'
-import { Button, cx, Empty, Note, Panel, Segmented, SimpleTable, Stat, StatRow, StateBadge } from '../ui/kit'
+import { MachinePicture } from '../ui/iso'
+import { Band, Button, cx, Empty, Note, Panel, Ring, Segmented, SimpleTable, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
 
 const SENSORS: { k: SensorKind; name: string; unit: string; d: number }[] = [{ k: 'vib', name: 'Vibration', unit: 'mm/s RMS', d: 1 }, { k: 'temp', name: 'Temperature', unit: '°C', d: 0 }, { k: 'pres', name: 'Pressure', unit: 'bar', d: 0 }, { k: 'cur', name: 'Motor current', unit: 'A', d: 0 }]
 type Span = '72' | '168' | '720' | '2184'
@@ -49,19 +49,21 @@ export function MachinePage({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div><Button small kind="plain" className="-ml-2.5" onClick={() => go('maintenance')}><ArrowLeft size={14} />All machines</Button></div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Glyph kind={m.kind} className="h-16 w-24 shrink-0" />
-        <div className="flex-1 basis-64"><div className="flex flex-wrap items-center gap-2.5"><h1 className="narrow text-2xl leading-8 font-semibold">{m.id} {m.name}</h1><StateBadge state={h.state} /></div><p className="text-mute">{m.kind} on {line.name}, installed {m.installed}. {h.status}.</p></div>
-        {can('workorders:manage') && <Button kind="solid" onClick={newOrder}><Plus size={16} />Create work order</Button>}
-      </div>
+      <Band>
+        <div><Button small kind="plain" className="-ml-2.5" onClick={() => go('maintenance')}><ArrowLeft size={14} />All machines</Button></div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <MachinePicture kind={m.kind} color={stateColor[h.state]} className="-my-6 size-44 shrink-0 max-sm:size-32" />
+          <div className="flex-1 basis-64"><div className="flex flex-wrap items-center gap-3"><h1 className="wide text-[28px] leading-9 font-semibold max-sm:text-2xl">{m.id} {m.name}</h1><StateBadge state={h.state} /></div><p className="mt-1 text-mute">{m.kind} on {line.name}, installed {m.installed}. {h.status}.</p>{can('workorders:manage') && <Button kind="solid" className="mt-4" onClick={newOrder}><Plus size={16} />Create work order</Button>}</div>
+          <Ring value={h.health / 100} color={stateColor[h.state]} size={124} label={`Health score ${num(h.health)} of 100`}><span className="wide text-[30px] leading-8 font-semibold">{num(h.health)}</span><span className="text-xs text-mute">health of 100</span></Ring>
+        </div>
+        <StatRow cols={5}>
+          <Stat label="Failure risk" value={pct(h.risk, 0)} note={`Within ${card.horizonHours} operating h`} />
+          <Stat label="Remaining life" value={h.capped ? '400+ h' : `${num(h.rul)} h`} note={h.capped ? 'No developing fault visible' : `Likely ${h.rulLow} to ${h.rulHigh} h`} />
+          <Stat label="Last maintenance" value={h.lastMaintenance ? fmtDay(new Date(`${h.lastMaintenance}:00Z`)) : '–'} note={`${num(h.since)} operating h since service`} />
+          <Stat label="Next recommended" value={h.next.at ? fmtDay(new Date(`${h.next.at}:00Z`)) : h.next.label} note={h.next.reason} /><Stat label="MTBF" value={rel.mtbfHours ? `${num(rel.mtbfHours)} h` : '–'} note={`${rel.events} breakdowns, MTTR ${num(rel.mttrMinutes)} min`} />
+        </StatRow>
+      </Band>
       {h.risk >= 0.25 && <section className={cx('rounded-lg px-4 py-3', h.state === 'critical' ? 'bg-crit-wash' : 'bg-warn-wash')}><p className="font-semibold">{h.next.label === 'Within 24 h' ? 'Inspect within 24 hours' : `Inspect before ${stamp(h.next.at)}`}</p><p className="mt-0.5 max-w-4xl">Failure risk is {pct(h.risk, 0)} within {card.horizonHours} operating hours{h.mode && <>, and the sensor pattern matches {h.mode.label.toLowerCase()} (similarity {num(h.mode.match, 2)} of 1)</>}. {h.mode?.action} An average major failure here would cost about {sek(cost.total)}.</p></section>}
-      <StatRow cols={6}>
-        <Stat label="Health score" value={num(h.health)} note="Out of 100" /><Stat label="Failure risk" value={pct(h.risk, 0)} note={`Within ${card.horizonHours} operating h`} />
-        <Stat label="Remaining life" value={h.capped ? '400+ h' : `${num(h.rul)} h`} note={h.capped ? 'No developing fault visible' : `Likely ${h.rulLow} to ${h.rulHigh} h`} />
-        <Stat label="Last maintenance" value={h.lastMaintenance ? fmtDay(new Date(`${h.lastMaintenance}:00Z`)) : '–'} note={`${num(h.since)} operating h since service`} />
-        <Stat label="Next recommended" value={h.next.at ? fmtDay(new Date(`${h.next.at}:00Z`)) : h.next.label} note={h.next.reason} /><Stat label="MTBF" value={rel.mtbfHours ? `${num(rel.mtbfHours)} h` : '–'} note={`${rel.events} breakdowns, MTTR ${num(rel.mttrMinutes)} min`} />
-      </StatRow>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Failure risk over time" sub="Scored at the end of each day" table={{ cols: ['Day', 'Risk', 'Health', 'Remaining life (h)'], rows: p.prob.map((x, i) => [fmtDay(dayDate(ix, i)), pct(x), num(p.health[i]), num(p.rul[i])]) }}><TimeChart label={`Failure risk of ${m.id}`} domain={[0, 100]} height={280} format={(v) => `${num(v)}%`} refs={[{ y: 60, label: 'Critical 60%' }, { y: 25, label: 'Warning 25%' }]} data={p.prob.map((x, i) => ({ label: fmtDay(dayDate(ix, i)), risk: x * 100 }))} series={[{ key: 'risk', name: 'Failure risk', color: 'var(--s1)', kind: 'area' }]} /></Panel>
         <Panel title="Why the risk is at this level" sub="Contribution of each reading to the score, against the fleet average">
@@ -70,7 +72,7 @@ export function MachinePage({ id }: { id: string }) {
         </Panel>
       </div>
       <Panel title="Sensor trends" sub="Average of the hours the machine was running. Dashed lines mark the healthy baseline and the alarm limit." actions={<Segmented label="Time span" value={span} onChange={setSpan} items={[{ id: '72', label: '72 h' }, { id: '168', label: '7 days' }, { id: '720', label: '30 days' }, { id: '2184', label: '13 weeks' }]} />}>
-        <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">{over.map((x) => <div key={x.k}><h3 className="mb-1 font-semibold">{x.name} <span className="font-normal text-mute">{x.unit}</span></h3><TimeChart label={`${x.name} of ${m.id}`} height={170} data={series} domain={x.k === 'vib' ? [0, 'auto'] : ['auto', 'auto']} format={(v) => num(v, x.k === 'vib' ? 1 : v < 20 ? 1 : 0)} tooltipTitle={(r) => String(r.full)} refs={[{ y: m.limits[x.k]!, label: `${x.k === 'pres' ? 'Low limit' : 'Limit'} ${num(m.limits[x.k], 1)}` }, { y: m.baseline[x.k]!, label: `Baseline ${num(m.baseline[x.k], 1)}` }]} series={[{ key: x.k, name: x.name, color: 'var(--s1)' }]} /></div>)}</div>
+        <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">{over.map((x) => <div key={x.k}><h3 className="mb-1 font-semibold">{x.name} <span className="font-normal text-mute">{x.unit}</span></h3><TimeChart label={`${x.name} of ${m.id}`} height={170} data={series} domain={x.k === 'vib' ? [0, 'auto'] : ['auto', 'auto']} format={(v) => num(v, x.k === 'vib' ? 1 : v < 20 ? 1 : 0)} tooltipTitle={(r) => String(r.full)} refs={[{ y: m.limits[x.k]!, label: `${x.k === 'pres' ? 'Low limit' : 'Limit'} ${num(m.limits[x.k], 1)}` }, { y: m.baseline[x.k]!, label: `Baseline ${num(m.baseline[x.k], 1)}` }]} series={[{ key: x.k, name: x.name, color: 'var(--s1)', kind: x.k === 'vib' ? 'area' : 'line' }]} /></div>)}</div>
         {m.baseline.pres === null && <Note>This machine has no pressurised circuit, so it has no pressure sensor.</Note>}
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">

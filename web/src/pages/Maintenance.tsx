@@ -7,7 +7,8 @@ import { recommendations } from '../lib/recommend'
 import type { OrderStatus } from '../lib/types'
 import { useStore } from '../store'
 import { TimeChart } from '../ui/charts'
-import { Button, cx, Empty, Field, Meter, Note, PageHead, Panel, Segmented, Select, SimpleTable, Stat, StatRow, StateBadge, stateColor, Tabs, Tag } from '../ui/kit'
+import { Band, Button, cx, Empty, Field, Meter, Note, PageHead, Panel, Segmented, Select, SimpleTable, Stat, StatRow, StateBadge, stateColor, Tabs, Tag } from '../ui/kit'
+import { MachinePicture } from '../ui/iso'
 import { RecList } from '../ui/shared'
 
 type Tab = 'equipment' | 'orders' | 'schedule' | 'history' | 'model'
@@ -33,6 +34,7 @@ export function Maintenance() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Predictive maintenance" lead={`${n('critical') + n('warning') ? `${plural(n('critical') + n('warning'), 'machine')} of ${health.length} need attention.` : `All ${health.length} machines are healthy or in planned service.`} Risk is the modelled chance of failure within ${card.horizonHours} operating hours, scored on ${stamp(ds.meta.clock)}.`} actions={can('workorders:manage') && <Button kind="solid" onClick={() => startOrder({ source: 'manual', machine: scope.machine ?? '' })}><Plus size={16} />New work order</Button>} />
       <StatRow cols={4}>
         <Stat label="Critical and warning" value={`${n('critical')} and ${n('warning')}`} note={`${n('healthy')} healthy, ${n('maintenance')} under maintenance`} />
@@ -40,22 +42,23 @@ export function Maintenance() {
         <Stat label="Mean time to repair" value={rel.mttrMinutes ? `${num(rel.mttrMinutes)} min` : '–'} note="Average breakdown duration" />
         <Stat label="Maintenance cost" value={sek(cost)} note={records.length ? `${pct(planned / records.length, 0)} of jobs were planned` : 'No jobs in this period'} />
       </StatRow>
+      </Band>
       {recs.length > 0 && <Panel title="Act on these first"><RecList items={recs} limit={3} /></Panel>}
       <Tabs label="Maintenance views" value={tab} onChange={setTab} items={[{ id: 'equipment', label: 'Equipment', count: health.length }, { id: 'orders', label: 'Work orders', count: active.length }, { id: 'schedule', label: 'Schedule' }, { id: 'history', label: 'History' }, { id: 'model', label: 'How the model works' }]} />
 
       {tab === 'equipment' && (
-        <section className="rounded-lg border border-line bg-panel">
+        <section className="card rounded-lg border border-line bg-panel">
           <div className="flex flex-wrap items-center gap-2 p-3"><input id="fleet-search" type="search" placeholder="Search machines" aria-label="Search machines" className={cx(Field, 'max-w-56')} value={q} onChange={(e) => setQ(e.target.value)} /><Segmented label="State" value={state} onChange={setState} items={[{ id: 'all', label: 'All' }, ...(['critical', 'warning', 'healthy', 'maintenance'] as const).map((s) => ({ id: s, label: `${HEALTH_LABEL[s]} ${n(s)}` }))]} /></div>
-          {list.length ? <div className="overflow-x-auto"><table className="num w-full min-w-[1120px] text-left text-xs">
-            <thead className="border-y border-line text-mute"><tr><Th k="id">Machine</Th><th className="px-3 py-2 font-medium">Line</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 font-medium">Condition</th><Th k="health">Health</Th><Th k="risk">Failure risk</Th><Th k="rul" right>Remaining life</Th><th className="px-3 py-2 font-medium">Last maintenance</th><Th k="next">Next recommended</Th></tr></thead>
+          {list.length ? <div className="overflow-x-auto"><table className="num w-full min-w-[1040px] text-left text-xs">
+            <thead className="border-y border-line text-mute"><tr><Th k="id">Machine and line</Th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 font-medium">Condition</th><Th k="health">Health</Th><Th k="risk">Failure risk</Th><Th k="rul" right>Remaining life</Th><th className="px-3 py-2 font-medium">Last maintenance</th><Th k="next">Next recommended</Th></tr></thead>
             <tbody>{list.map((h) => (
               <tr key={h.machine.id} onClick={() => go(`machine-${h.machine.id.toLowerCase()}`)} className="cursor-pointer border-b border-line last:border-0 hover:bg-raise">
-                <td className="min-w-52 px-3 py-2"><a href={`#machine-${h.machine.id.toLowerCase()}`} className="font-semibold">{h.machine.id}</a> {h.machine.name}<span className="block text-mute">{h.machine.kind}</span></td>
-                <td className="px-3 py-2 whitespace-nowrap">{ix.line.get(h.machine.line)!.name}</td><td className="px-3 py-2">{h.status}</td><td className="px-3 py-2"><StateBadge state={h.state} /></td>
+                <td className="min-w-60 px-3 py-1"><span className="flex items-center gap-2.5"><MachinePicture kind={h.machine.kind} className="size-12 shrink-0" /><span><a href={`#machine-${h.machine.id.toLowerCase()}`} className="font-semibold">{h.machine.id}</a> {h.machine.name}<span className="block text-mute">{h.machine.kind}, {ix.line.get(h.machine.line)!.name.slice(0, 6)}</span></span></span></td>
+                <td className="px-3 py-2">{h.status}</td><td className="px-3 py-2"><StateBadge state={h.state} /></td>
                 <td className="px-3 py-2">{num(h.health)}</td>
                 <td className="px-3 py-2"><span className="flex w-28 items-center gap-2"><Meter value={h.risk} color={stateColor[h.state]} label={pct(h.risk, 0)} /><span className="w-9 text-right">{pct(h.risk, 0)}</span></span></td>
-                <td className="px-3 py-2 text-right">{h.capped ? '400+ h' : `${num(h.rul)} h`}</td><td className="px-3 py-2">{stamp(h.lastMaintenance)}</td>
-                <td className="px-3 py-2">{h.next.at ? stamp(h.next.at) : h.next.label}{h.next.at && h.next.label && <span className="block text-mute">{h.next.label}</span>}</td>
+                <td className="px-3 py-2 text-right">{h.capped ? '400+ h' : `${num(h.rul)} h`}</td><td className="px-3 py-2 whitespace-nowrap">{stamp(h.lastMaintenance)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{h.next.at ? stamp(h.next.at) : h.next.label}{h.next.at && h.next.label && <span className="block text-mute">{h.next.label}</span>}</td>
               </tr>))}</tbody></table></div> : <Empty title="No machine matches">Clear the search or choose another state.</Empty>}
         </section>)}
 

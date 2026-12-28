@@ -43,8 +43,8 @@ export function Assistant() {
         {!msgs.length && <div className="flex flex-col gap-3"><h2 className="font-semibold">Try one of these</h2>{chips(SUGGESTED)}</div>}
         {msgs.map((m) => (
           <article key={m.id} className="flex flex-col gap-3">
-            <p className="max-w-[85%] self-end rounded-lg bg-solid px-3.5 py-2 text-on-solid">{m.q}</p>
-            <div className="rounded-lg border border-line bg-panel px-4 py-3.5">
+            <p className="max-w-[85%] self-end rounded-lg rounded-br-sm bg-solid px-4 py-2.5 text-on-solid">{m.q}</p>
+            <div className="card rounded-lg border border-line bg-panel px-5 py-4">
               {m.answer ? <AnswerView answer={m.answer} onOrder={can('workorders:manage') ? (machine, title) => startOrder({ machine, title, source: 'manual' }) : undefined} go={go} /> : <div className="flex flex-col gap-2"><p className="font-semibold">I don't have an analysis for that question.</p><p className="text-mute">I can cover failure risk, maintenance, OEE, output, bottlenecks, shifts, downtime, defects, energy, peaks, carbon, costs, alerts and work orders. You can name a line, a machine or a period such as "last 14 days".</p></div>}
               {sample && !m.answer && !m.model && <div className="mt-3 border-t border-line pt-2.5"><Button small onClick={() => void askModel(m)}>Ask Claude instead</Button><span className="ml-2 text-xs text-mute">Uses your Claude plan and the figures on these pages</span></div>}
               {m.model && <div className="mt-3 border-t border-line pt-3"><p className="mb-1 text-xs text-mute">Written by Claude from the same figures. Check it against the pages before acting.</p><p className={cx('whitespace-pre-wrap', m.model.state === 'failed' && 'text-crit-ink')}>{m.model.text || 'Reading the figures…'}</p>{m.model.state === 'busy' && <Button small className="mt-2" onClick={() => stop.current?.abort()}><Square size={12} />Stop</Button>}</div>}

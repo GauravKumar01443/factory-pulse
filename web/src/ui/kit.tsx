@@ -11,7 +11,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'solid' | 'line' | 'plain'; small?: boolean }
 export const Button = ({ kind = 'line', small, className, ...p }: BtnProps) => (
   <button type="button" {...p} className={cx('inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors disabled:opacity-45',
-    small ? 'h-8 px-2.5 text-xs' : 'h-9 px-3.5', kind === 'solid' && 'bg-solid text-on-solid hover:opacity-85', kind === 'line' && 'border border-line-strong bg-panel hover:bg-raise', kind === 'plain' && 'text-accent hover:bg-accent-wash', className)} />
+    small ? 'h-8 px-2.5 text-xs' : 'h-9 px-3.5', kind === 'solid' && 'bg-solid text-on-solid hover:brightness-110', kind === 'line' && 'border border-line-strong bg-panel hover:bg-raise', kind === 'plain' && 'text-accent hover:bg-accent-wash', className)} />
 )
 export const Field = 'h-9 w-full rounded-md border border-line-strong bg-panel px-2.5 text-ink'
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('h-9 max-w-full rounded-md border border-line-strong bg-panel pr-7 pl-2.5 text-ink', className)} />
@@ -26,10 +26,10 @@ export function Panel({ title, sub, actions, table, children, className, pad = t
     if (r !== 'saved') toast(r === 'declined' ? 'Download cancelled' : 'Downloads are not available in this view', 'error')
   }
   return (
-    <section className={cx('flex flex-col rounded-lg border border-line bg-panel', className)}>
+    <section className={cx('flex flex-col card rounded-lg border border-line bg-panel', className)}>
       <header className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 pt-3.5 pb-2.5">
         <div className="flex-1 basis-52">
-          <h2 className="text-[15px] leading-5 font-semibold">{title}</h2>
+          <h2 className="text-base leading-5 font-semibold">{title}</h2>
           {sub && <p className="mt-0.5 text-xs text-mute">{sub}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -76,31 +76,31 @@ export function Delta({ value, text, good }: { value: number | null; text: strin
   const flat = Math.abs(value) < 1e-4, better = good && !flat ? (value > 0) === (good === 'up') : null
   return <span className={cx('num inline-flex items-center gap-0.5 text-xs font-medium', better === true && 'text-good-ink', better === false && 'text-crit-ink', better === null && 'text-mute')}>{!flat && (value > 0 ? <ArrowUp size={12} aria-label="up" /> : <ArrowDown size={12} aria-label="down" />)}{flat ? 'No change' : text}</span>
 }
-export function Spark({ values, w = 96, h = 26 }: { values: (number | null)[]; w?: number; h?: number }) {
-  const v = values.filter((x): x is number => x !== null)
-  if (v.length < 3) return null
-  const lo = Math.min(...v), hi = Math.max(...v), x = (i: number) => 2 + (i / (v.length - 1)) * (w - 6), y = (n: number) => 3 + (1 - (n - lo) / (hi - lo || 1)) * (h - 6)
-  return <svg width={w} height={h} aria-hidden className="overflow-visible"><polyline points={v.map((n, i) => `${x(i)},${y(n)}`).join(' ')} fill="none" stroke="var(--quiet)" strokeWidth="1.5" strokeLinejoin="round" /><circle cx={x(v.length - 1)} cy={y(v.at(-1)!)} r="2.5" fill="var(--accent)" /></svg>
+export function Spark({ values, h = 54 }: { values: (number | null)[]; h?: number }) {
+  const v = values.filter((x): x is number => x !== null), id = useId()
+  if (v.length < 3) return <span style={{ height: h }} />
+  const lo = Math.min(...v), hi = Math.max(...v), x = (i: number) => (i / (v.length - 1)) * 100, y = (n: number) => 3 + (1 - (n - lo) / (hi - lo || 1)) * (h - 7), line = v.map((n, i) => `${x(i)},${y(n)}`).join(' ')
+  return <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" aria-hidden className="block w-full" style={{ height: h }}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--s1)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--s1)" stopOpacity="0" /></linearGradient></defs><polygon points={`0,${h} ${line} 100,${h}`} fill={`url(#${id})`} /><polyline points={line} fill="none" stroke="var(--s1)" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>
 }
 export const Meter = ({ value, color, label }: { value: number; color: string; label: string }) => (
   <span role="img" aria-label={label} className="block h-1.5 w-full overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${color} 22%, var(--panel))` }}><span className="block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, value * 100))}%`, background: color }} /></span>
 )
 export const Stat = ({ label, value, note, children }: { label: string; value: ReactNode; note?: ReactNode; children?: ReactNode }) => (
-  <div className="flex flex-col gap-0.5 px-4 py-3"><span className="text-xs text-mute">{label}</span><span className="narrow text-[22px] leading-7 font-semibold">{value}</span>{note && <span className="text-xs text-mute">{note}</span>}{children}</div>
+  <div className="flex flex-col gap-0.5 px-4 py-3"><span className="text-xs text-mute">{label}</span><span className="wide text-[21px] leading-7 font-semibold">{value}</span>{note && <span className="text-xs text-mute">{note}</span>}{children}</div>
 )
 export const StatRow = ({ children, cols = 4 }: { children: ReactNode; cols?: 3 | 4 | 5 | 6 }) => (
-  <div className={cx('grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line [&>*]:bg-panel max-md:[&>*:last-child:nth-child(odd)]:col-span-2', { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'md:grid-cols-3 xl:grid-cols-5', 6: 'md:grid-cols-3 xl:grid-cols-6' }[cols])}>{children}</div>
+  <div className={cx('card grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line [&>*]:bg-panel max-md:[&>*:last-child:nth-child(odd)]:col-span-2', { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'md:grid-cols-3 xl:grid-cols-5', 6: 'md:grid-cols-3 xl:grid-cols-6' }[cols])}>{children}</div>
 )
 
 export function Tabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string; count?: number }[]; value: T; onChange: (t: T) => void; label: string }) {
   return (
     <div role="tablist" aria-label={label} className="flex gap-5 overflow-x-auto border-b border-line">
-      {items.map((t) => <button key={t.id} role="tab" type="button" aria-selected={t.id === value} onClick={() => onChange(t.id)} className={cx('-mb-px h-10 shrink-0 border-b-2 font-medium', t.id === value ? 'border-ink' : 'border-transparent text-mute hover:text-ink')}>{t.label}{t.count !== undefined && <span className="num ml-1.5 text-mute">{t.count}</span>}</button>)}
+      {items.map((t) => <button key={t.id} role="tab" type="button" aria-selected={t.id === value} onClick={() => onChange(t.id)} className={cx('-mb-px h-10 shrink-0 border-b-2 font-medium', t.id === value ? 'border-solid text-ink' : 'border-transparent text-mute hover:text-ink')}>{t.label}{t.count !== undefined && <span className="num ml-1.5 text-mute">{t.count}</span>}</button>)}
     </div>
   )
 }
 export function Segmented<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
-  return <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-md border border-line-strong p-0.5">{items.map((t) => <button key={t.id} type="button" aria-pressed={t.id === value} onClick={() => onChange(t.id)} className={cx('h-7 shrink-0 rounded-sm px-2.5 text-xs font-medium', t.id === value ? 'bg-solid text-on-solid' : 'text-mute hover:text-ink')}>{t.label}</button>)}</div>
+  return <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-md border border-line-strong p-0.5">{items.map((t) => <button key={t.id} type="button" aria-pressed={t.id === value} onClick={() => onChange(t.id)} className={cx('h-7 shrink-0 rounded-sm px-2.5 text-xs font-medium', t.id === value ? 'bg-ink text-panel' : 'text-mute hover:text-ink')}>{t.label}</button>)}</div>
 }
 
 export function Dialog({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
@@ -114,6 +114,18 @@ export function Dialog({ open, onClose, title, children, footer }: { open: boole
 }
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="py-8 text-center"><p className="font-medium">{title}</p>{children && <div className="mt-1 text-mute">{children}</div>}</div>
 export const PageHead = ({ title, lead, actions }: { title: string; lead?: ReactNode; actions?: ReactNode }) => (
-  <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><div className="max-w-3xl flex-1 basis-80"><h1 className="narrow text-2xl leading-8 font-semibold">{title}</h1>{lead && <p className="mt-1 text-mute">{lead}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>
+  <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><div className="max-w-4xl flex-1 basis-80"><h1 className="wide text-[28px] leading-9 font-semibold max-sm:text-2xl max-sm:leading-8">{title}</h1>{lead && <p className="mt-1 text-pretty text-mute">{lead}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>
 )
 export const Note = ({ children }: { children: ReactNode }) => <p className="flex gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" aria-hidden /><span>{children}</span></p>
+
+/** Full-width dark head of a page. Holds its title and headline figures. */
+export const Band = ({ children }: { children: ReactNode }) => <div className="band dusk -mt-4 flex flex-col gap-5 pt-4 pb-6">{children}</div>
+export function Ring({ value, color, size, label, children, width = 9 }: { value: number; color: string; size: number; label: string; children?: ReactNode; width?: number }) {
+  const r = (100 - width) / 2, c = 2 * Math.PI * r
+  return (
+    <span role="img" aria-label={label} className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90"><circle cx="50" cy="50" r={r} fill="none" stroke={`color-mix(in oklab, ${color} 20%, var(--panel))`} strokeWidth={width} /><circle className="ring-arc" cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={`${Math.max(0.001, Math.min(1, value)) * c} ${c}`} /></svg>
+      <span className="relative flex flex-col items-center">{children}</span>
+    </span>
+  )
+}

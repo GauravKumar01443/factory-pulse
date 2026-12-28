@@ -4,7 +4,7 @@ import { hours, num, pct, sek, signed } from '../lib/format'
 import { periodLabel, periodPhrase, recommendations } from '../lib/recommend'
 import { useStore } from '../store'
 import { GroupBars, HBars, TimeChart } from '../ui/charts'
-import { cx, Delta, Empty, PageHead, Panel, Segmented, SimpleTable, Stat, StatRow } from '../ui/kit'
+import { Band, cx, Delta, Empty, PageHead, Panel, Segmented, SimpleTable, Stat, StatRow } from '../ui/kit'
 import { RecList } from '../ui/shared'
 
 export function Production() {
@@ -30,8 +30,9 @@ export function Production() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Production analytics" lead={`${num(k.output)} good units ${periodPhrase(ix, scope)}, ${pct(k.attainment)} of target.${m.why && m.p ? ` Against ${periodLabel(ix, m.p)}, availability moved OEE by ${signed(m.why.availability, pts)}, performance by ${signed(m.why.performance, pts)} and quality by ${signed(m.why.quality, pts)}.` : ''}`} />
-      <section className="grid items-stretch gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-[1.2fr_repeat(3,1fr)] [&>*]:bg-panel">
+      <section className="grid items-stretch gap-px overflow-hidden card rounded-lg border border-line bg-line md:grid-cols-[1.2fr_repeat(3,1fr)] [&>*]:bg-panel">
         <Stat label="OEE" value={<span className="text-[34px] leading-10">{pct(k.oee)}</span>}><D x={k.oee} y={was?.oee} /></Stat>
         {([['Availability', k.availability, was?.availability, 'Run time ÷ planned production time'], ['Performance', k.performance, was?.performance, 'Ideal time for units made ÷ run time'], ['Quality', k.quality, was?.quality, 'Good units ÷ units made, per station']] as const).map(([l, x, y, n], i) => <Stat key={l} label={`${i ? '×' : '='} ${l}`} value={pct(x)} note={n}><D x={x} y={y} /></Stat>)}
       </section>
@@ -39,6 +40,7 @@ export function Production() {
         <Stat label="Output against target" value={`${num(k.output)} of ${num(k.target)}`} note={`${num(k.started)} units started`} /><Stat label="Machine utilization" value={pct(k.utilisation)} note="Run time ÷ scheduled time" />
         <Stat label="Rejection rate" value={pct(k.defectRate, 2)}><D x={k.defectRate} y={was?.defectRate} good="down" /></Stat><Stat label="Scrap rate" value={pct(k.scrapRate, 2)} note={`${num(k.scrap)} units scrapped`} /><Stat label="Unplanned downtime" value={hours(k.unplannedMinutes, 0)} note={`${hours(k.plannedMinutes, 0)} planned`} />
       </StatRow>
+      </Band>
       <Panel title="Where production time went" sub="Select a loss to see what is behind it. Machine hours, planned maintenance excluded." table={{ cols: ['Use of time', 'Machine hours', 'Share'], rows: tree.map((t) => [t.label, num(t.minutes / 60, 1), pct(t.minutes / total)]) }}>
         <div className="flex h-9 w-full gap-0.5">{tree.map((t) => <button key={t.key} type="button" disabled={t.key === 'good'} onClick={() => setLoss(t.key)} title={`${t.label}: ${hours(t.minutes)}, ${pct(t.minutes / total)}`} aria-label={`${t.label} ${pct(t.minutes / total)}`} className={cx('min-w-1.5 rounded-sm text-left disabled:cursor-default disabled:opacity-100', loss === t.key && 'outline-2 outline-offset-2 outline-ink')} style={{ flex: `${t.minutes} 1 0`, background: colors[t.key] }} />)}</div>
         <div className="mt-3 grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">

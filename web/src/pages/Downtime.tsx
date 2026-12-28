@@ -5,7 +5,7 @@ import { periodPhrase } from '../lib/recommend'
 import type { Category } from '../lib/types'
 import { useStore } from '../store'
 import { HBars, Key, Pareto, TimeChart } from '../ui/charts'
-import { Button, Delta, Empty, Note, PageHead, Panel, Segmented, Select, SimpleTable, Stat, StatRow } from '../ui/kit'
+import { Band, Button, Delta, Empty, Note, PageHead, Panel, Segmented, Select, SimpleTable, Stat, StatRow } from '../ui/kit'
 
 const COLOR: Record<Category, string> = { breakdown: 'var(--s2)', changeover: 'var(--s1)', material_shortage: 'var(--s4)', operator: 'var(--s3)', maintenance_delay: 'var(--crit)', planned_maintenance: 'var(--quiet)' }
 
@@ -37,12 +37,14 @@ export function Downtime() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Downtime and root causes" lead={`${hours(k.unplannedMinutes, 0)} of unplanned machine downtime ${periodPhrase(ix, scope)}, worth about ${sek(m.cost)}. ${eighty.length === 1 ? 'One category explains' : `${num(eighty.length)} categories explain`} 80% of all lost ${unit === 'cost' ? 'value' : unit === 'events' ? 'events' : 'time'}: ${eighty.join(', ')}.`} />
       <StatRow cols={6}>
         <Stat label="Unplanned downtime" value={hours(k.unplannedMinutes, 0)}><D x={k.unplannedMinutes} y={was?.unplannedMinutes} good="down" /></Stat><Stat label="Planned downtime" value={hours(k.plannedMinutes, 0)} note="Changeovers and planned maintenance" />
         <Stat label="MTBF" value={rel.mtbfHours ? `${num(rel.mtbfHours, 1)} h` : '–'}><D x={rel.mtbfHours ?? 0} y={m.relWas?.mtbfHours} good="up" /></Stat><Stat label="MTTR" value={rel.mttrMinutes ? `${num(rel.mttrMinutes)} min` : '–'}><D x={rel.mttrMinutes ?? 0} y={m.relWas?.mttrMinutes} good="down" /></Stat>
         <Stat label="Lost units (modelled)" value={num(units)} note="From unplanned stops" /><Stat label="Cost (modelled)" value={sek(m.cost)}><D x={m.cost} y={m.costWas} good="down" /></Stat>
       </StatRow>
+      </Band>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Pareto of losses" sub="Select a bar to filter everything below" actions={<Segmented label="Measure" value={unit} onChange={setUnit} items={[{ id: 'minutes', label: 'Time' }, { id: 'cost', label: 'Cost' }, { id: 'events', label: 'Events' }]} />} table={{ cols: ['Category', 'Machine hours', 'Events', 'Lost units', 'Cost'], rows: cats.map((c) => [c.label, num(c.minutes / 60, 1), num(c.events), num(c.units), sek(c.cost)]) }}><Pareto data={sorted.map((c) => ({ key: c.key, label: c.label, value: c[unit] }))} format={fmt} picked={cat} onPick={(x) => setCat(cat === x ? null : (x as Category))} /></Panel>
         <Panel title={cat ? `${categoryLabel(cat)}: what is behind it` : 'What is behind it'} actions={<><Segmented label="Group by" value={group} onChange={setGroup} items={[{ id: 'cause', label: 'Cause' }, { id: 'machine', label: 'Machine' }, { id: 'line', label: 'Line' }]} />{cat && <Button small kind="plain" onClick={() => setCat(null)}>Clear</Button>}</>} table={{ cols: ['Name', 'Machine hours', 'Events', 'Cost'], rows: drill.map((x) => [x.label, num(x.minutes / 60, 1), num(x.events), sek(x.cost)]) }}><div className="max-h-[300px] overflow-y-auto pr-2"><HBars rows={drill.slice(0, 12).map((x) => ({ key: x.key, label: x.label, value: x[unit], note: [unit !== 'events' && plural(x.events, 'event'), unit !== 'minutes' && hours(x.minutes), unit !== 'cost' && sek(x.cost)].filter(Boolean).join(', ') }))} format={fmt} color={cat ? COLOR[cat] : undefined} onPick={group === 'machine' ? (id) => { if (id.startsWith('M-')) go(`machine-${id.toLowerCase()}`); else setGroup('line') } : undefined} /></div></Panel>

@@ -9,7 +9,7 @@ import { saveFile } from '../lib/save'
 import type { AssumptionKey } from '../lib/types'
 import { useStore } from '../store'
 import { TimeChart } from '../ui/charts'
-import { Button, cx, Delta, Empty, Field, Note, PageHead, Panel, SimpleTable, Stat, StatRow, Tabs } from '../ui/kit'
+import { Band, Button, cx, Delta, Empty, Field, Note, PageHead, Panel, SimpleTable, Stat, StatRow, Tabs } from '../ui/kit'
 import { Measures } from '../ui/shared'
 
 const TABS = [{ id: 'reports', label: 'Reports' }, { id: 'business-case', label: 'Financial impact' }, { id: 'simulator', label: 'Scenario simulator' }] as const
@@ -17,8 +17,10 @@ export function ReportsArea({ tab }: { tab: (typeof TABS)[number]['id'] }) {
   const { go } = useStore()
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Reports and business intelligence" lead={{ reports: 'Generate a report for the current filters, then export it.', 'business-case': 'What losses cost, and what acting on them is worth.', simulator: 'Try an improvement and see the estimated effect. Nothing here changes measured data.' }[tab]} />
-      <Tabs label="Report views" items={[...TABS]} value={tab} onChange={go} />
+      <div className="-mb-6"><Tabs label="Report views" items={[...TABS]} value={tab} onChange={go} /></div>
+      </Band>
       {tab === 'reports' ? <Reports /> : tab === 'business-case' ? <Business /> : <Simulator />}
     </div>
   )

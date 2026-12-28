@@ -4,7 +4,7 @@ import { fmtDay, fmtDayLong, kwh, num, pct, sek, signed, stamp } from '../lib/fo
 import { periodPhrase, recommendations } from '../lib/recommend'
 import { useStore } from '../store'
 import { BandChart, Dots, HBars, Heatmap, LINE_COLORS, TimeChart } from '../ui/charts'
-import { Delta, Empty, Note, PageHead, Panel, SimpleTable, Stat, StatRow } from '../ui/kit'
+import { Band, Delta, Empty, Note, PageHead, Panel, SimpleTable, Stat, StatRow } from '../ui/kit'
 import { RecList } from '../ui/shared'
 
 export function Energy() {
@@ -25,6 +25,7 @@ export function Energy() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Band>
       <PageHead title="Energy intelligence" lead={`${kwh(k.energyKwh)} used ${periodPhrase(ix, scope)}, ${pct(k.idleKwh / k.energyKwh, 0)} of it while the plant was closed.${top && top.d > 0.02 ? ` ${top.l.line.name} now needs ${pct(top.d, 0)} more electricity per unit than in the period before.` : ''}`} />
       <StatRow cols={6}>
         <Stat label="Consumption" value={kwh(k.energyKwh)}><D x={k.energyKwh} y={was?.energyKwh} /></Stat>
@@ -34,6 +35,7 @@ export function Energy() {
         <Stat label="Carbon" value={`${num(k.co2Kg / 1000, 2)} t`} note={`${num(a.gridKgCo2ePerKwh, 3)} kg CO2e/kWh, editable`} />
         <Stat label="Used while closed" value={kwh(k.idleKwh)} note={`${sek(k.idleKwh * a.energyPriceSekPerKwh)} in this period`} />
       </StatRow>
+      </Band>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Latest 48 hours" sub={`${num(live)} kW in the last metered hour, ending ${stamp(ix.ds.meta.clock)} (demo clock)`} table={{ cols: ['Hour', 'Load (kW)'], rows: recent.hours.map((h, i) => [stamp(at(h).toISOString().slice(0, 16)), num(recent.series[i])]) }}><TimeChart label="Hourly load over the latest 48 hours" height={210} format={(v) => `${num(v)}`} data={recent.hours.map((h, i) => ({ label: `${String(at(h).getUTCHours()).padStart(2, '0')}:00`, full: stamp(at(h).toISOString().slice(0, 16)), kw: recent.series[i] }))} tooltipTitle={(r) => String(r.full)} refs={[{ y: k.peakKw, label: `Period peak ${num(k.peakKw)} kW` }]} series={[{ key: 'kw', name: 'Load, kW', color: 'var(--s1)', kind: 'area' }]} /></Panel>
         <Panel title="Consumption by day" sub="kWh" table={{ cols: ['Day', 'Energy (kWh)', 'Per unit (kWh)'], rows: days.map((d) => [d.label, num(d.energyKwh), num(d.kwhPerUnit, 2)]) }}><TimeChart label="Energy by day" height={210} data={days.map((d) => ({ label: d.label, e: d.energyKwh }))} series={[{ key: 'e', name: 'Energy', color: 'var(--s1)', kind: 'bar' }]} format={num} /></Panel>

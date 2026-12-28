@@ -114,7 +114,7 @@ export function App() {
     <div className="flex h-full">
       {menu && <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 bg-black/45 lg:hidden" style={{ background: 'rgb(0 0 0 / .45)' }} onClick={() => setMenu(false)} />}
       <nav aria-label="Main" className={cx('z-50 flex w-58 border-r border-line shrink-0 flex-col bg-panel text-mute max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:transition-transform', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
-        <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-[17px] font-semibold text-ink"><svg viewBox="0 0 28 28" className="size-7" aria-hidden><rect width="28" height="28" rx="6" fill="#1b64be" /><path d="M4 20v-7l5 3v-3l5 3V9h3v11z" fill="#fff" /><path d="M17 15h2l1.500-4 2 8 1.500-4h2" fill="none" stroke="#1b64be" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg><span className="narrow">Factory Pulse</span></a>
+        <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-xl font-semibold text-ink"><span className="narrow">Factory Pulse</span></a>
         <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{nav.mine.map(link)}{nav.more.length > 0 && <li className="mt-3 border-t border-line px-2.5 pt-3 pb-1 text-xs">More</li>}{nav.more.map(link)}</ul>
         <div className="border-t border-line px-4 py-3 text-xs"><p className="font-semibold text-ink">Demo data</p><p>A simulated plant that runs live. No real equipment, company or result is shown.</p></div>
       </nav>

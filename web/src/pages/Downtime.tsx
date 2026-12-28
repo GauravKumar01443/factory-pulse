@@ -12,7 +12,7 @@ const COLOR: Record<Category, string> = { breakdown: 'var(--s2)', changeover: 'v
 export function Downtime() {
   const { ix, scope, a, go } = useStore()
   const [unit, setUnit] = useState<'minutes' | 'cost' | 'events'>('minutes'), [cat, setCat] = useState<Category | null>(null), [group, setGroup] = useState<'cause' | 'machine' | 'line'>('cause'), [day, setDay] = useState(scope.to), [limit, setLimit] = useState(20)
-  const m = useMemo(() => { const p = previous(scope); return { k: kpis(ix, scope, a), was: p && kpis(ix, p, a), p, cats: losses(ix, scope, a, 'category'), rel: reliability(ix, scope), relWas: p && reliability(ix, p), days: trend(ix, scope, a), cost: downtimeCost(ix, scope, a), costWas: p && downtimeCost(ix, p, a), segs: segmentsIn(ix, scope) } }, [ix, scope, a])
+  const m = useMemo(() => { const p = previous(ix, scope); return { k: kpis(ix, scope, a), was: p && kpis(ix, p, a), p, cats: losses(ix, scope, a, 'category'), rel: reliability(ix, scope), relWas: p && reliability(ix, p), days: trend(ix, scope, a), cost: downtimeCost(ix, scope, a), costWas: p && downtimeCost(ix, p, a), segs: segmentsIn(ix, scope) } }, [ix, scope, a])
   const lineRel = useMemo(() => byLine(ix, { ...scope, machine: null }, a).map((l) => ({ l, r: reliability(ix, { ...scope, machine: null, line: l.line.id }) })), [ix, scope, a])
   const { k, was, cats, rel } = m
   const fmt = unit === 'minutes' ? (v: number) => hours(v) : unit === 'cost' ? sek : (v: number) => num(v)
@@ -63,7 +63,7 @@ export function Downtime() {
         <SimpleTable cols={['Start', 'Where', 'Category', 'Cause', 'Length', 'Cost']} rows={events.slice(0, limit).map((e) => [stamp(e.at), e.machine ? `${e.machine} ${ix.machine.get(e.machine)!.name}` : `${ix.line.get(e.line)!.name}, whole line`, categoryLabel(e.category), e.cause, `${num(e.minutes)} min`, sek(stopCost(ix, { event: e, minutes: e.minutes }, a).total)])} />
         {events.length > limit && <Button small kind="plain" className="mt-2 -ml-2" onClick={() => setLimit(limit + 40)}>Show more</Button>}
       </Panel>
-      <Note>Cost is lost contribution margin plus idle labour. Whole-line stops count in full. For a single machine, {pct(a.passThrough, 0)} of the stop is assumed to reach the end of the line. Change this in Settings.</Note>
+      <Note>Cost is lost contribution margin plus idle labour. Whole-line stops count in full. For a single machine, {pct(a.passThrough, 0)} of the stop is assumed to reach the end of the line. Change this under Reports, Financial impact.</Note>
     </div>
   )
 }

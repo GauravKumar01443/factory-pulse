@@ -68,14 +68,57 @@ def test_oee_is_the_product_of_its_parts(client, auth):
     assert k["oee"] == pytest.approx(k["availability"] * k["performance"] * k["quality"])
 
 
-def test_ingest_stores_replaces_and_rejects(client, auth):
+KEY = {"X-Ingest-Key": "local-ingest-key"}
+
+
+def test_ingest_needs_the_gateway_key(client, auth):
+    assert client.post(f"{V}/ingest/readings", json=[], headers=auth("anna.lindqvist")).status_code == 422
+    assert client.get(f"{V}/ingest/instructions", headers={"X-Ingest-Key": "wrong"}).status_code == 401
+
+
+def test_live_hours_move_the_plant(client, auth):
+    """Replay plant hours: the clock, scores and alerts follow, and the live endpoint reports only what is new."""
+    import json
+    from pathlib import Path
+
+    h = auth("anna.lindqvist")
+    reports = json.loads((Path(__file__).parents[1] / "artifacts" / "live_reports.json").read_text())[:8]
+    before = client.get(f"{V}/dataset", headers=h).json()
+    rev = before["meta"].get("rev", 0)
+    assert client.get(f"{V}/live?after=2184&rev={rev}", headers=h).json() == {"changed": False}
+    for r in reports:
+        assert client.post(f"{V}/ingest/hour", json=r, headers=KEY).status_code == 202
+    assert client.post(f"{V}/ingest/hour", json=reports[0], headers=KEY).status_code == 409  # no hour is counted twice
+    live = client.get(f"{V}/live?after=2184&rev={rev}", headers=h).json()
+    after = client.get(f"{V}/dataset", headers=h).json()
+    assert after["meta"]["clock"] == "2026-12-19T14:00" and after["meta"]["hours"] == 2192
+    for mid, tel in live["telemetry"].items():
+        for k, v in tel.items():
+            assert v is None or v == after["telemetry"][mid][k][2184:]
+    assert live["predictions"]["M-104"]["prob"][-1] >= before["predictions"]["M-104"]["prob"][-1] - 0.02
+    assert len(live["production"]) == 34 and all(r[3] == 480 for r in live["production"])
+
+
+def test_measures_can_be_accepted_and_withdrawn(client, auth):
+    h, url = auth("johan.nyberg"), f"{V}/recommendations/idle-F1/decision"
+    assert client.put(url, json={"title": "Standby", "status": "accepted", "targets": ["M-201"], "evidence": [{"label": "Load", "value": "47 kW"}]}, headers=h).status_code == 200
+    assert client.get(f"{V}/ingest/instructions", headers=KEY).json()["decisions"]["idle-F1"]["targets"] == ["M-201"]
+    client.put(url, json={"title": "Standby", "status": None}, headers=h)
+    assert client.get(f"{V}/dataset", headers=h).json()["decisions"] == {}
+
+
+def test_raw_readings_close_earlier_hours(client, auth):
     h = auth("maja.holm")
-    ts = "2026-12-19T07:00:00"
-    r = client.post(f"{V}/ingest/readings", json=[{"sensor": "M-104-vib", "ts": ts, "value": 5.1}, {"sensor": "NOPE-vib", "ts": ts, "value": 1}], headers=h)
-    assert r.json() == {"stored": 1, "rejected": 1}
-    client.post(f"{V}/ingest/readings", json=[{"sensor": "M-104-vib", "ts": ts, "value": 5.4}], headers=h)
-    got = client.get(f"{V}/readings?sensor=M-104-vib&since={ts}&until=2026-12-19T08:00:00", headers=h).json()
-    assert got == [{"ts": "2026-12-19T07:00", "value": 5.4}]
+    clock = client.get(f"{V}/dataset", headers=h).json()["meta"]["hours"]
+    send = lambda rows: client.post(f"{V}/ingest/readings", json=rows, headers=KEY)
+    ts = "2026-12-19T14:10:00"
+    assert send([{"sensor": "M-104-vib", "ts": ts, "value": 5.0}, {"sensor": "NOPE-vib", "ts": ts, "value": 1}]).json() == {"stored": 1, "rejected": 1}
+    send([{"sensor": "M-104-vib", "ts": ts, "value": 5.2}, {"sensor": "M-104-vib", "ts": "2026-12-19T14:40:00", "value": 5.6}])  # a correction and a second reading
+    send([{"sensor": "M-104-vib", "ts": "2026-12-19T15:05:00", "value": 5.5}])  # the next hour begins, so 14:00 is finished
+    now = client.get(f"{V}/dataset", headers=h).json()
+    assert now["meta"]["hours"] == clock + 1
+    assert now["telemetry"]["M-104"]["vib"][-1] == 540
+    assert send([{"sensor": "M-104-vib", "ts": "2027-06-01T00:00:00", "value": 5}]).status_code == 422
 
 
 def test_mqtt_messages():

@@ -1,32 +1,33 @@
 /** Pieces used by several pages: recommendation cards, the work order form and the alert row. */
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { cap, sek, stamp } from '../lib/format'
-import type { Recommendation } from '../lib/recommend'
+import { cap, num, pct, sek, stamp } from '../lib/format'
+import { measureResults, type Recommendation } from '../lib/recommend'
 import type { Alert, OrderType, Priority } from '../lib/types'
 import { useStore } from '../store'
-import { Button, cx, Dialog, Empty, Field, Select, SeverityBadge, Tag } from './kit'
+import { Button, cx, Delta, Dialog, Empty, Field, Panel, Select, SeverityBadge, Tag } from './kit'
 
 export function RecList({ items, limit }: { items: Recommendation[]; limit?: number }) {
-  const { decisions, decide, can, startOrder, go, orders } = useStore()
+  const { ds, decide, can, startOrder, go, orders } = useStore(), { decisions } = ds
   const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false)
-  const active = items.filter((r) => decisions[r.key] !== 'dismissed'), hidden = items.length - active.length
+  const active = items.filter((r) => decisions[r.key]?.status !== 'dismissed'), hidden = items.filter((r) => !active.includes(r))
   const shown = all || !limit ? active : active.slice(0, limit)
-  if (!active.length) return <Empty title="No recommendations for this selection">{hidden ? `${hidden} dismissed. Reset them in Settings.` : 'Widen the date range or clear the filters.'}</Empty>
+  const restore = can('recommendations:decide') && hidden.length > 0 && <Button small kind="plain" className="-ml-2" onClick={() => void (async () => { for (const r of hidden) await decide(r, null) })()}>Bring back {hidden.length} dismissed</Button>
+  if (!active.length) return <Empty title="No recommendations for this selection">{hidden.length ? restore : 'Widen the date range or clear the filters.'}</Empty>
   return (
     <div>
       <ul className="divide-y divide-line">
         {shown.map((r) => {
-          const order = r.machine && orders.find((o) => o.machine === r.machine && o.source === 'recommendation' && o.status !== 'done' && o.status !== 'cancelled')
+          const order = r.machine && orders.find((o) => o.machine === r.machine && (o.status === 'open' || o.status === 'in_progress')), repair = r.area === 'maintenance' || r.key.startsWith('air-')
           return (
             <li key={r.key} className="py-3 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"><h3 className="font-semibold">{r.urgent && <span className="mr-1.5 text-crit-ink">Urgent.</span>}{r.title}</h3><p className="num text-xs text-mute"><span className="font-semibold text-ink">{sek(r.valueSek)}</span> {r.valueLabel}</p></div>
               <p className="mt-0.5 text-mute">{r.finding}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {r.area === 'maintenance' && r.machine && can('workorders:manage') && (order ? <Tag>{order.id} open</Tag> : <Button small kind="solid" onClick={() => startOrder({ machine: r.machine!, title: r.title, notes: `${r.finding} ${r.action}`, type: 'condition_based', priority: r.urgent ? 'urgent' : 'high', source: 'recommendation' })}>Create work order</Button>)}
-                {r.area === 'maintenance' && r.machine && <Button small kind="plain" onClick={() => go(`machine-${r.machine!.toLowerCase()}`)}>Open {r.machine} <ArrowRight size={13} /></Button>}
-                {r.area !== 'maintenance' && can('recommendations:decide') && (decisions[r.key] === 'accepted' ? <Tag>Accepted</Tag> : <Button small onClick={() => void decide(r.key, r.title, 'accepted', { valueSek: Math.round(r.valueSek), evidence: r.evidence })}>Accept</Button>)}
-                {can('recommendations:decide') && decisions[r.key] !== 'accepted' && <Button small kind="plain" onClick={() => void decide(r.key, r.title, 'dismissed', { valueSek: Math.round(r.valueSek) })}>Dismiss</Button>}
+                {repair && r.machine && (order ? <Tag>{order.id} {order.status === 'open' ? `due ${stamp(order.dueAt)}` : 'in progress'}</Tag> : can('workorders:manage') && <Button small kind="solid" onClick={() => startOrder({ machine: r.machine!, title: r.title, notes: `${r.finding} ${r.action}`, type: r.key.startsWith('air-') ? 'inspection' : 'condition_based', priority: r.urgent ? 'urgent' : 'high', source: 'recommendation' })}>Create work order</Button>)}
+                {repair && r.machine && <Button small kind="plain" onClick={() => go(`machine-${r.machine!.toLowerCase()}`)}>Open {r.machine} <ArrowRight size={13} /></Button>}
+                {!repair && can('recommendations:decide') && <Button small onClick={() => void decide(r, 'accepted')}>Accept and apply</Button>}
+                {can('recommendations:decide') && <Button small kind="plain" onClick={() => void decide(r, 'dismissed')}>Dismiss</Button>}
                 <button type="button" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)} className="inline-flex h-8 items-center gap-1 px-1.5 text-xs font-medium text-mute hover:text-ink">Evidence and method <ChevronDown size={14} className={cx('transition-transform', open === r.key && 'rotate-180')} /></button>
               </div>
               {open === r.key && <div className="fade-in mt-2 rounded-md bg-raise px-3 py-2.5 text-xs"><p><strong>Do this:</strong> {r.action}</p><dl className="num mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">{r.evidence.map((e) => <div key={e.label} className="flex justify-between gap-3"><dt className="text-mute">{e.label}</dt><dd className="text-right font-medium">{e.value}</dd></div>)}</dl><p className="mt-2 text-mute">How the value is worked out: {r.method}</p></div>}
@@ -35,6 +36,7 @@ export function RecList({ items, limit }: { items: Recommendation[]; limit?: num
         })}
       </ul>
       {limit && active.length > limit && <Button small kind="plain" className="mt-2 -ml-2" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${active.length}`}</Button>}
+      {restore}
     </div>
   )
 }
@@ -45,11 +47,13 @@ export function OrderDialog() {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!draft) return
-    const days = draft.priority === 'urgent' ? 1 : draft.priority === 'high' ? 3 : 7
-    const due = new Date(Date.parse(`${ds.meta.clock}:00Z`) + days * 864e5).toISOString().slice(0, 16)
-    setF({ machine: draft.machine ?? '', title: draft.title ?? '', type: draft.type ?? 'inspection', priority: draft.priority ?? 'normal', assignee: draft.assignee ?? '', due: draft.dueAt ?? due, notes: draft.notes ?? '' })
+    const wait = draft.priority === 'urgent' ? 4 : draft.priority === 'high' ? 24 : 72
+    const due = new Date(Date.parse(`${ds.meta.clock}:00Z`) + wait * 36e5).toISOString().slice(0, 16)
+    setF({ machine: draft.machine ?? '', title: draft.title ?? '', type: draft.type ?? 'inspection', priority: draft.priority ?? 'normal', assignee: draft.assignee ?? ds.technicians[0]!, due: draft.dueAt ?? due, notes: draft.notes ?? '' })
     setError('')
-  }, [draft, ds])
+    // Only a new draft fills the form. The plant clock moves on underneath without touching what is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft])
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }))
   const submit = async () => {
     if (!f.machine) return setError('Choose a machine.')
@@ -63,6 +67,7 @@ export function OrderDialog() {
   return (
     <Dialog open={!!draft} onClose={() => startOrder(null)} title="New work order" footer={<><Button onClick={() => startOrder(null)}>Cancel</Button><Button kind="solid" disabled={busy} onClick={() => void submit()}>Create work order</Button></>}>
       <form className="grid gap-3.5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+        <p className="text-xs text-mute sm:col-span-2">An assigned order starts by itself when it falls due. The repair takes the machine offline for two to three hours and resets its wear.</p>
         {draft?.alertId && <p className="text-xs text-mute sm:col-span-2">Linked to alert {draft.alertId}. Creating the order also acknowledges the alert.</p>}
         <label className={cx(label, 'sm:col-span-2')}>Work to do<input id="wo-title" className={Field} value={f.title} maxLength={160} onChange={(e) => set({ title: e.target.value })} /></label>
         <label className={label}>Machine<select id="wo-machine" className={Field} value={f.machine} onChange={(e) => set({ machine: e.target.value })}><option value="">Choose…</option>{ds.machines.filter((m) => ix.line.get(m.line)!.factory === scope.factory || m.id === f.machine).map((m) => <option key={m.id} value={m.id}>{m.id} {m.name}</option>)}</select></label>
@@ -97,5 +102,20 @@ export function AlertRow({ alert: x, compact }: { alert: Alert; compact?: boolea
         {!compact && <span className="num text-mute">{x.id}. Rule: {x.rule}.{x.resolvedAt ? ` Resolved ${stamp(x.resolvedAt)}.` : x.acknowledgedAt ? ` Acknowledged ${stamp(x.acknowledgedAt)}.` : ''}</span>}
       </div>
     </li>
+  )
+}
+
+export function Measures({ quiet }: { quiet?: boolean }) {
+  const { ix, a, scope, ds, decide, can } = useStore(), rows = measureResults(ix, a, scope.factory)
+  if (!rows.length) return quiet ? null : <Panel title="Results of accepted measures"><Empty title="No measure has been accepted yet">Accept a recommendation on the overview. The plant applies it, and its effect is measured here.</Empty></Panel>
+  return (
+    <Panel title="Results of accepted measures" sub={`Measured in the plant's data, before and after. ${sek(rows.reduce((n, r) => n + r.savedSek, 0))} saved so far.`}>
+      <ul className="divide-y divide-line">{rows.map((r) => (
+        <li key={r.key} className="grid items-center gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+          <div><h3 className="font-semibold">{r.title}</h3><p className="text-xs text-mute">Accepted {stamp(r.at)}. {r.metric}.</p></div>
+          <p className="num">{r.after === null ? <span className="text-mute">Waiting for {r.waiting}</span> : <><span className="text-mute">{num(r.before, 1)}</span> to <strong>{num(r.after, 1)} {r.unit}</strong>{r.before ? <span className="ml-2"><Delta value={r.after / r.before - 1} text={pct(Math.abs(r.after / r.before - 1), 0)} good="down" /></span> : null}<span className="block text-xs text-mute">{sek(r.savedSek)} saved so far</span></>}</p>
+          {can('recommendations:decide') && <Button small onClick={() => void decide({ key: r.key, title: r.title, targets: ds.decisions[r.key]!.targets, evidence: [] }, null)}>Withdraw</Button>}
+        </li>))}</ul>
+    </Panel>
   )
 }

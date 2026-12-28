@@ -13,7 +13,7 @@ import paho.mqtt.client as mqtt
 
 from ..config import MQTT_HOST, MQTT_PORT, MQTT_TOPIC
 from ..db import SessionLocal
-from .store import store_readings
+from .store import receive
 
 log = logging.getLogger("factorypulse.mqtt")
 KINDS = {"vib", "temp", "pres", "cur"}
@@ -41,7 +41,11 @@ def on_message(_client, _userdata, message):
         log.warning("dropped: %s", exc)
         return
     with SessionLocal() as db:
-        _, rejected = store_readings(db, [reading])
+        try:
+            _, rejected = receive(db, [reading])
+        except ValueError as exc:
+            log.warning("dropped: %s", exc)
+            return
     if rejected:
         log.warning("dropped: unknown sensor %s", reading[0])
 

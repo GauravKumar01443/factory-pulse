@@ -40,7 +40,7 @@ export type WorkOrder = {
 export type AssumptionKey =
   | 'energyPriceSekPerKwh' | 'peakChargeSekPerKwMonth' | 'gridKgCo2ePerKwh' | 'labourSekPerHour' | 'operatorsPerLine'
   | 'passThrough' | 'preventableShare' | 'programmeCostSekPerYear' | 'operatingWeeksPerYear'
-export type AssumptionSpec = { label: string; unit: string; value: number; min: number; max: number; step: number; note: string }
+export type AssumptionSpec = { label: string; unit: string; value: number; default: number; min: number; max: number; step: number; note: string }
 export type Assumptions = Record<AssumptionKey, number>
 export type User = { id: string; name: string; role: Role }
 export type Role = 'executive' | 'manufacturing_director' | 'plant_manager' | 'production_manager' | 'maintenance_engineer' | 'energy_manager' | 'analyst'
@@ -50,10 +50,14 @@ export type ModelCard = {
   averagePrecision: number; precisionAt50: number; recallAt50: number; brier: number; boosterRocAuc: number; boosterAveragePrecision: number
   rulMaeWhenFlagged: number; rulCapHours: number; intercept: number
   calibration: { predicted: number; observed: number; n: number }[]
+  params: { mean: number[]; scale: number[]; coef: number[]; intercept: number; rulCoef: number[]; rulIntercept: number; rulBand: [number, number]; rulCap: number }
   features: { key: string; label: string; unit: string; coefficient: number; mean: number; scale: number }[]
 }
+/** An accepted or dismissed recommendation. `targets` are the machines or line it acts on. */
+export type Decision = { status: 'accepted' | 'dismissed'; title: string; at: string; targets: string[] }
 export type Dataset = {
   meta: {
+    /** `days` counts finished production days; `hours` includes the day in progress. */
     demo: boolean; seed: number; start: string; clock: string; days: number; hours: number
     shifts: { id: number; name: string; start: string; end: string }[]
     scheduled: number[][]; scale: Record<SensorKind | 'kw', number>; serviceIntervalHours: number; healthWeights: Record<SensorKind, number>
@@ -65,7 +69,10 @@ export type Dataset = {
   targets: { columns: string[]; rows: [number, number, string, number, number, number][] }
   defects: { columns: string[]; rows: [number, number, number, string, number][] }
   downtime: Downtime[]; maintenance: MaintenanceRecord[]
-  failureModes: Record<string, { label: string; action: string; typicalRepairCost: number }>
+  failureModes: Record<string, { label: string; action: string; typicalRepairCost: number; effect: Record<SensorKind, number>; signature: number[] }>
+  defectTypes: Record<string, [string, number][]>
+  plantState: Record<string, { d: number; progress: number; length: number; mode: string | null; modes: string[]; closedShare: number; stoppedShare: number; leak: number }>
+  decisions: Record<string, Decision>
   predictions: Record<string, Prediction>; modelCard: ModelCard
   alerts: Alert[]; workOrders: WorkOrder[]; users: User[]; technicians: string[]
   assumptions: Record<AssumptionKey, AssumptionSpec>

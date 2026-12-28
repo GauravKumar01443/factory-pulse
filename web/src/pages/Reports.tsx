@@ -10,6 +10,7 @@ import type { AssumptionKey } from '../lib/types'
 import { useStore } from '../store'
 import { TimeChart } from '../ui/charts'
 import { Button, cx, Delta, Empty, Field, Note, PageHead, Panel, SimpleTable, Stat, StatRow, Tabs } from '../ui/kit'
+import { Measures } from '../ui/shared'
 
 const TABS = [{ id: 'reports', label: 'Reports' }, { id: 'business-case', label: 'Financial impact' }, { id: 'simulator', label: 'Scenario simulator' }] as const
 export function ReportsArea({ tab }: { tab: (typeof TABS)[number]['id'] }) {
@@ -27,7 +28,7 @@ function Reports() {
   const { ix, scope, a, can, toast } = useStore()
   const [id, setId] = useState<ReportId>('weekly'), [busy, setBusy] = useState(false)
   const r = useMemo(() => buildReport(id, scope, ix, a), [id, scope, ix, a])
-  const m = useMemo(() => { const p = previous(scope), k = kpis(ix, scope, a); return { p, k, was: p && kpis(ix, p, a), f: financials(ix, scope, a), fw: p && financials(ix, p, a) } }, [ix, scope, a])
+  const m = useMemo(() => { const p = previous(ix, scope), k = kpis(ix, scope, a); return { p, k, was: p && kpis(ix, p, a), f: financials(ix, scope, a), fw: p && financials(ix, p, a) } }, [ix, scope, a])
   const save = async (kind: 'csv' | 'pdf') => {
     setBusy(true)
     try {
@@ -48,6 +49,7 @@ function Reports() {
           <Stat label="Lower maintenance cost" value={S(mt)} note={`${sek(k.maintenanceCostSek)} spent`} /><Stat label="OEE change" value={k.oee !== null && was?.oee ? signed(k.oee - was.oee, (x) => `${num(x * 100, 1)} pts`) : '–'} note={`Avoided stops: ${f.avoided.caught.length} faults caught early, about ${sek(f.avoided.value)}`} />
         </div>
       </Panel>
+      <Measures />
       <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
         <ul className="flex flex-col gap-1 self-start max-lg:grid max-lg:grid-cols-2">{REPORTS.map((x) => <li key={x.id}><button type="button" aria-pressed={x.id === id} onClick={() => setId(x.id)} className={cx('h-full w-full rounded-md border px-3 py-2 text-left', x.id === id ? 'border-ink bg-panel' : 'border-transparent hover:bg-panel')}><span className="font-semibold">{x.name}</span><span className="block text-xs text-mute">{x.about}</span></button></li>)}</ul>
         <article className="rounded-lg border border-line bg-panel px-5 py-5 sm:px-7">
@@ -61,8 +63,8 @@ function Reports() {
   )
 }
 
-const FIN: AssumptionKey[] = ['energyPriceSekPerKwh', 'peakChargeSekPerKwMonth', 'labourSekPerHour', 'operatorsPerLine', 'passThrough', 'preventableShare', 'programmeCostSekPerYear', 'operatingWeeksPerYear']
-export function AssumptionEditor({ keys }: { keys: AssumptionKey[] }) {
+const FIN: AssumptionKey[] = ['energyPriceSekPerKwh', 'peakChargeSekPerKwMonth', 'gridKgCo2ePerKwh', 'labourSekPerHour', 'operatorsPerLine', 'passThrough', 'preventableShare', 'programmeCostSekPerYear', 'operatingWeeksPerYear']
+function AssumptionEditor({ keys }: { keys: AssumptionKey[] }) {
   const { ds, a, setAssumptions, can } = useStore(), [errors, setErrors] = useState<Partial<Record<AssumptionKey, string>>>({}), may = can('assumptions:edit')
   const commit = (k: AssumptionKey, raw: string) => {
     const s = ds.assumptions[k], v = Number(raw.replace(',', '.'))
@@ -70,11 +72,11 @@ export function AssumptionEditor({ keys }: { keys: AssumptionKey[] }) {
     setErrors((e) => ({ ...e, [k]: undefined }))
     if (v !== a[k]) void setAssumptions({ [k]: v })
   }
-  const changed = keys.filter((k) => a[k] !== ds.assumptions[k].value)
+  const changed = keys.filter((k) => a[k] !== ds.assumptions[k].default)
   return (
     <div>
       <ul className="divide-y divide-line">{keys.map((k) => { const s = ds.assumptions[k]; return <li key={k} className="grid grid-cols-[minmax(0,1fr)_132px] items-start gap-x-4 py-2.5 first:pt-0"><label htmlFor={`as-${k}`}><span className="font-medium">{s.label}</span><span className="block text-xs text-mute">{s.note}</span></label><div><input key={a[k]} id={`as-${k}`} inputMode="decimal" className={cx(Field, 'num text-right')} disabled={!may} defaultValue={a[k]} onBlur={(e) => commit(k, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><p className={cx('mt-0.5 text-right text-xs', errors[k] ? 'text-crit-ink' : 'text-mute')}>{errors[k] ?? s.unit}</p></div></li> })}</ul>
-      {!may ? <Note>Your role can view assumptions but not change them.</Note> : changed.length > 0 && <Button small className="mt-2" onClick={() => void setAssumptions(Object.fromEntries(changed.map((k) => [k, ds.assumptions[k].value])))}><RotateCcw size={13} />Restore {changed.length} default{changed.length > 1 ? 's' : ''}</Button>}
+      {!may ? <Note>Your role can view assumptions but not change them.</Note> : changed.length > 0 && <Button small className="mt-2" onClick={() => void setAssumptions(Object.fromEntries(changed.map((k) => [k, ds.assumptions[k].default])))}><RotateCcw size={13} />Restore {changed.length} default{changed.length > 1 ? 's' : ''}</Button>}
     </div>
   )
 }

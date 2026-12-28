@@ -11,7 +11,7 @@ export function Production() {
   const { ix, scope, a, setScope, go } = useStore()
   const [by, setBy] = useState<'line' | 'machine'>('line'), [loss, setLoss] = useState('stops'), [def, setDef] = useState<'type' | 'machine'>('type')
   const m = useMemo(() => {
-    const p = previous(scope), k = kpis(ix, scope, a), was = p && kpis(ix, p, a)
+    const p = previous(ix, scope), k = kpis(ix, scope, a), was = p && kpis(ix, p, a)
     return { k, was, p, days: trend(ix, scope, a), weeks: trend(ix, scope, a, 7), lines: byLine(ix, { ...scope, machine: null }, a), machines: byMachine(ix, scope, a).filter((x) => x.machine.cycle), shifts: byShift(ix, scope, a), tree: lossTree(k), why: was && explainOee(k, was), recs: recommendations(ix, scope, a).filter((r) => r.area === 'production') }
   }, [ix, scope, a])
   const { k, was, days, shifts, tree } = m

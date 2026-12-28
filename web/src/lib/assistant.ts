@@ -81,7 +81,7 @@ export function ask(question: string, c: Ctx): Answer | null {
   let intent = detect(q)
   if (machine && (!intent || ['risk', 'urgent', 'status', 'priorities'].includes(intent))) intent = 'machine'
   if (!intent) return notes.length ? { intent: 'none', headline: notes[0]!, explanation: ['Machines run from M-101 upward; use the search box to find one.'], actions: [], evidence: [], basis: '', link: { hash: 'maintenance', label: 'Open machine list' } } : null
-  const { ix, a } = c, k = kpis(ix, s, a), prev = previous(s), before = prev ? kpis(ix, prev, a) : null
+  const { ix, a } = c, k = kpis(ix, s, a), prev = previous(ix, s), before = prev ? kpis(ix, prev, a) : null
   const where = s.machine ?? (s.line ? ix.line.get(s.line)!.name : ix.ds.factories.find((f) => f.id === s.factory)!.short)
   const basis = `${where}, ${periodLabel(ix, s)}${s.shift === null ? '' : `, ${ix.ds.meta.shifts[s.shift]!.name.toLowerCase()} shift`}${prev ? `. Compared with ${periodLabel(ix, prev)}` : ''}.`
   const make = (x: Omit<Answer, 'intent' | 'basis'> & { basis?: string }): Answer => ({ intent: intent!, basis, ...x, explanation: [...notes, ...x.explanation] })
@@ -179,10 +179,10 @@ export function ask(question: string, c: Ctx): Answer | null {
       })
     }
     case 'carbon':
-      return make({ headline: `Electricity use caused about ${num(k.co2Kg / 1000, 2)} tonnes of CO2e.`, explanation: [`This is ${kwh(k.energyKwh)} × ${a.gridKgCo2ePerKwh} kg CO2e per kWh. The factor is a placeholder you can change in Settings.`, `Change against the period before: ${change(k.co2Kg, before?.co2Kg, (n) => `${num(n)} kg`)}. Only metered electricity is covered.`], actions: [], evidence: [{ label: 'Energy', value: kwh(k.energyKwh) }], link: { hash: 'energy', label: 'Open energy' } })
+      return make({ headline: `Electricity use caused about ${num(k.co2Kg / 1000, 2)} tonnes of CO2e.`, explanation: [`This is ${kwh(k.energyKwh)} × ${a.gridKgCo2ePerKwh} kg CO2e per kWh. The factor is a placeholder you can change under Reports, Financial impact.`, `Change against the period before: ${change(k.co2Kg, before?.co2Kg, (n) => `${num(n)} kg`)}. Only metered electricity is covered.`], actions: [], evidence: [{ label: 'Energy', value: kwh(k.energyKwh) }], link: { hash: 'energy', label: 'Open energy' } })
     case 'peak': {
       const e = energy(ix, s), at = new Date(ix.start.getTime() + e.peakHour * 36e5)
-      return make({ headline: `The highest hourly load was ${num(e.peak)} kW, on ${fmtDayLong(at)} at ${String(at.getUTCHours()).padStart(2, '0')}:00.`, explanation: [`The average load over the period was ${num(e.total / e.series.length)} kW.`], actions: recommendations(ix, s, a).filter((r) => r.key.startsWith('peak')).map((r) => ({ text: r.action })), impact: `At ${num(a.peakChargeSekPerKwMonth)} SEK/kW, that peak costs ${sek(e.peak * a.peakChargeSekPerKwMonth)} a month.`, evidence: [{ label: 'Peak', value: `${num(e.peak)} kW` }], link: { hash: 'energy', label: 'Open energy' } })
+      return make({ headline: `The highest hourly load was ${num(e.peak)} kW, on ${fmtDayLong(at)} at ${String(at.getUTCHours()).padStart(2, '0')}:00.`, explanation: [`The average load over the period was ${num(e.total / e.series.length)} kW.`], actions: [], impact: `At ${num(a.peakChargeSekPerKwMonth)} SEK/kW, that peak costs ${sek(e.peak * a.peakChargeSekPerKwMonth)} a month.`, evidence: [{ label: 'Peak', value: `${num(e.peak)} kW` }], link: { hash: 'energy', label: 'Open energy' } })
     }
     case 'downtime': {
       const l = losses(ix, s, a, 'category'), all = l.reduce((n, x) => n + x.minutes, 0), causes = losses(ix, s, a, 'cause'), rel = reliability(ix, s), costly = [...l].sort((x, y) => y.cost - x.cost)[0]
@@ -236,7 +236,7 @@ export function ask(question: string, c: Ctx): Answer | null {
 
 /** A compact, factual brief for a language model, used only when the fixed analyses can't answer. */
 export function factSheet(c: Ctx): string {
-  const { ix, scope: s, a } = c, k = kpis(ix, s, a), p = previous(s), b = p ? kpis(ix, p, a) : null
+  const { ix, scope: s, a } = c, k = kpis(ix, s, a), p = previous(ix, s), b = p ? kpis(ix, p, a) : null
   const row = (label: string, x: typeof k) => `${label}: OEE ${pct(x.oee)}, availability ${pct(x.availability)}, performance ${pct(x.performance)}, quality ${pct(x.quality)}, good units ${num(x.output)} of target ${num(x.target)}, unplanned ${hours(x.unplannedMinutes)}, energy ${num(x.energyKwh)} kWh, ${num(x.kwhPerUnit, 2)} kWh/unit, rejects ${pct(x.defectRate, 2)}`
   return [
     `Period ${periodLabel(ix, s)}. All data is simulated demo data.`, row('Plant', k), b ? row('Plant, previous period', b) : '',

@@ -204,7 +204,8 @@ class RecommendationDecision(Base):
     status: Mapped[str] = mapped_column(String(16))  # accepted | dismissed
     decided_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime] = mapped_column(DateTime)
-    evidence: Mapped[dict] = mapped_column(JSON)
+    targets: Mapped[list] = mapped_column(JSON)  # machines or line the measure acts on
+    evidence: Mapped[list] = mapped_column(JSON)
 
 
 class Assumption(Base):

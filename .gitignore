@@ -1,5 +1,7 @@
 node_modules/
 dist/
+web/build/
+.plant-state.json
 web/public/data/
 __pycache__/
 .pytest_cache/

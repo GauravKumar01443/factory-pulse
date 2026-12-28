@@ -2,8 +2,9 @@ import { Component, StrictMode, useCallback, useEffect, useState, type ReactNode
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './index.css'
-import { API, remote, setToken, snapshot, type Session } from './lib/api'
+import { API, loadDemo, remote, setToken, snapshot, type Session } from './lib/api'
 import { num } from './lib/format'
+import type { PlantState } from './lib/plant'
 import type { Dataset } from './lib/types'
 import { StoreProvider } from './store'
 import { cx, Field } from './ui/kit'
@@ -31,21 +32,21 @@ function Login({ onDone, notice }: { onDone: (s: Session) => void; notice: strin
 
 function Root() {
   const [session, setSession] = useState<Session | null>(() => (API ? stored() : null)), [notice, setNotice] = useState('')
-  const [data, setData] = useState<{ ds: Dataset; decisions: Record<string, 'accepted' | 'dismissed'> } | null>(null), [error, setError] = useState(''), [bytes, setBytes] = useState(0), [attempt, setAttempt] = useState(0)
+  const [data, setData] = useState<{ ds: Dataset; plant?: PlantState } | null>(null), [error, setError] = useState(''), [bytes, setBytes] = useState(0), [attempt, setAttempt] = useState(0)
   const signOut = useCallback(() => { try { sessionStorage.removeItem(KEY) } catch { /* not stored */ } setToken(null); setData(null); setSession(null) }, [])
   useEffect(() => {
     if (API && !session) return
     let live = true
     setError('')
     setToken(session?.token ?? null)
-    const load = API ? Promise.all([remote.dataset(), remote.decisions()]).then(([ds, decisions]) => ({ ds, decisions })) : snapshot(setBytes).then((ds) => ({ ds, decisions: {} }))
+    const load = API ? remote.dataset().then((ds) => ({ ds })) : loadDemo().then((s) => (s ? { ds: s.ds, plant: s.plant } : snapshot(setBytes).then((ds) => ({ ds }))))
     load.then((d) => live && setData(d), (e: Error & { status?: number }) => { if (!live) return; if (e.status === 401) { setNotice(e.message); signOut() } else setError(e.message) })
     return () => { live = false }
   }, [session, signOut, attempt])
   if (API && !session) return <Login notice={notice} onDone={(s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)) } catch { /* stays signed in until reload */ } setSession(s) }} />
   if (error) return <main className="grid h-full place-items-center p-6 text-center"><div><p className="font-semibold">{error}</p><button className="mt-3 h-9 rounded-md border border-line-strong px-4" onClick={() => setAttempt((n) => n + 1)}>Try again</button></div></main>
   if (!data) return <main className="grid h-full place-items-center"><p role="status">Loading plant data{bytes ? `, ${num(bytes / 1e6, 1)} MB so far` : '…'}</p></main>
-  return <StoreProvider ds={data.ds} decisions={data.decisions} session={session} onSignOut={API ? signOut : null}><App /></StoreProvider>
+  return <StoreProvider first={data.ds} plantState={data.plant} session={session} onSignOut={API ? signOut : null}><App /></StoreProvider>
 }
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {

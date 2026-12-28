@@ -138,6 +138,12 @@ class RiskModel:
         }
         return self
 
+    def params(self) -> dict:
+        """Everything app/scoring.py needs to reproduce this model."""
+        f = lambda a: [round(float(v), 8) for v in a]
+        return {"mean": f(self.scaler.mean_), "scale": f(self.scaler.scale_), "coef": f(self.clf.coef_[0]), "intercept": round(float(self.clf.intercept_[0]), 8),
+                "rulCoef": f(self.rul.coef_), "rulIntercept": round(float(self.rul.intercept_), 8), "rulBand": f(self.rul_band), "rulCap": RUL_CAP}
+
     @staticmethod
     def _rul_inputs(X):
         """Remaining life falls fast when a fault appears, then flattens, so sensor levels enter as square roots."""
@@ -147,10 +153,3 @@ class RiskModel:
     @staticmethod
     def _to_hours(log_h):
         return np.clip(np.exp(log_h) - 10, 0, RUL_CAP)
-
-    def score(self, X):
-        Z = self.scaler.transform(X)
-        prob = self.clf.predict_proba(Z)[:, 1]
-        contrib = Z * self.clf.coef_[0]
-        log_h = self.rul.predict(self._rul_inputs(X))
-        return prob, contrib, self._to_hours(log_h), self._to_hours(log_h + self.rul_band[0]), self._to_hours(log_h + self.rul_band[1])

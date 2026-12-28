@@ -1,14 +1,18 @@
+import hmac
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from .. import models as m
+from ..config import INGEST_KEY
 from ..db import Session, get_db
+from ..ingest.store import receive
 from ..kpi import kpis
 from ..security import current_user
-from ..snapshot import dataset, iso
+from ..pipeline import close_hour, meta_of
+from ..snapshot import dataset, decisions_json, iso, live, work_order_json
 
 router = APIRouter(tags=["data"], dependencies=[Depends(current_user)])
 
@@ -28,13 +32,15 @@ def get_kpis(factory: str, day_from: int = Query(ge=0), day_to: int = Query(ge=0
     return kpis(db, factory, day_from, day_to, line, machine)
 
 
-@router.get("/machines/{machine_id}")
-def get_machine(machine_id: str, db: Session = Depends(get_db)):
-    x = db.get(m.Machine, machine_id)
-    if x is None:
-        raise HTTPException(404, "Unknown machine")
-    pred = db.scalars(select(m.Prediction).where(m.Prediction.machine_id == machine_id)).first()
-    return {"id": x.id, "name": x.name, "kind": x.kind, "line": x.line_id, "baseline": x.baseline, "limits": x.limits, "prediction": pred.result if pred else None}
+@router.get("/live")
+def get_live(after: int = Query(ge=0), rev: int = -1, db: Session = Depends(get_db)):
+    """Poll for changes. Answers {"changed": false} when nothing happened since revision `rev`."""
+    meta = meta_of(db)
+    if meta.get("rev", 0) == rev:
+        return {"changed": False}
+    if after > meta["hours"]:
+        raise HTTPException(409, "The plant data was reset. Reload the page.")
+    return {"changed": True, **live(db, after)}
 
 
 @router.get("/readings")
@@ -52,15 +58,45 @@ class Reading(BaseModel):
     value: float = Field(allow_inf_nan=False)
 
 
-ingest = APIRouter(prefix="/ingest", tags=["ingest"])
+def gateway(x_ingest_key: str = Header()):
+    """Plant systems use a shared key, not a personal sign-in."""
+    if not hmac.compare_digest(x_ingest_key, INGEST_KEY):
+        raise HTTPException(401, "Unknown ingest key")
+
+
+ingest = APIRouter(prefix="/ingest", tags=["ingest"], dependencies=[Depends(gateway)])
 
 
 @ingest.post("/readings", status_code=202)
-def post_readings(batch: list[Reading], db: Session = Depends(get_db), user: m.User = Depends(current_user)):
-    """HTTP path into the same store the MQTT subscriber writes to."""
-    from ..ingest.store import store_readings
-
+def post_readings(batch: list[Reading], db: Session = Depends(get_db)):
+    """Raw sensor readings. A reading from a later hour closes the hours before it."""
     if len(batch) > 5000:
         raise HTTPException(413, "Send at most 5,000 readings per call")
-    stored, rejected = store_readings(db, [(r.sensor, r.ts.replace(tzinfo=None), r.value) for r in batch])
+    try:
+        stored, rejected = receive(db, [(r.sensor, r.ts.replace(tzinfo=None), r.value) for r in batch])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {"stored": stored, "rejected": rejected}
+
+
+@ingest.post("/hour", status_code=202)
+def post_hour(report: dict, db: Session = Depends(get_db)):
+    """One finished hour from the plant: readings, production, stops, maintenance and work order progress."""
+    try:
+        meta = close_hour(db, report)
+    except (ValueError, KeyError, TypeError) as exc:
+        db.rollback()
+        raise HTTPException(409 if isinstance(exc, ValueError) else 422, f"Report refused: {exc}") from exc
+    return {"hours": meta["hours"], "clock": meta["clock"]}
+
+
+@ingest.get("/plant")
+def plant_view(db: Session = Depends(get_db)):
+    """What a plant system needs to start or resume: the full dataset."""
+    return dataset(db)
+
+
+@ingest.get("/instructions")
+def instructions(db: Session = Depends(get_db)):
+    """Work orders and accepted measures for the plant to carry out."""
+    return {"hours": meta_of(db)["hours"], "workOrders": [work_order_json(w) for w in db.scalars(select(m.WorkOrder).order_by(m.WorkOrder.id))], "decisions": decisions_json(db)}

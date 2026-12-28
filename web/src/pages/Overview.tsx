@@ -9,12 +9,13 @@ import { ROLES, useStore } from '../store'
 import { LINE_COLORS, TimeChart } from '../ui/charts'
 import { Floor } from '../ui/Floor'
 import { Button, cx, Delta, Empty, Meter, PageHead, Panel, Spark, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
-import { AlertRow, RecList } from '../ui/shared'
+import { LiveStrip } from '../ui/LiveStrip'
+import { AlertRow, Measures, RecList } from '../ui/shared'
 
 export function Overview() {
   const { ix, scope, a, user, alerts, go } = useStore()
   const m = useMemo(() => {
-    const p = previous(scope), k = kpis(ix, scope, a)
+    const p = previous(ix, scope), k = kpis(ix, scope, a)
     return { p, k, was: p && kpis(ix, p, a), days: trend(ix, scope, a), recs: recommendations(ix, scope, a), lines: byLine(ix, { ...scope, machine: null }, a), fin: financials(ix, scope, a) }
   }, [ix, scope, a])
   const { k, was, days, recs } = m
@@ -53,6 +54,7 @@ export function Overview() {
 
   return (
     <div className="flex flex-col gap-4">
+      <LiveStrip />
       <PageHead title={title} lead={lead} />
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3 lg:grid-cols-5">
         {view.kpis.map((id, i) => {
@@ -66,6 +68,7 @@ export function Overview() {
           )
         })}
       </div>
+      <Measures quiet />
       <div className="grid gap-4 lg:grid-cols-2">{view.blocks.map((b) => <div key={b} className={cx('grid', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>
       <p className="text-xs text-mute">Hover over a figure for its definition. All definitions are listed in Settings.</p>
     </div>

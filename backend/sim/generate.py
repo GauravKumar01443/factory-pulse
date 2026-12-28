@@ -13,11 +13,14 @@ from pathlib import Path
 import numpy as np
 
 from . import plant as P
-from .ml import HORIZON, RiskModel, build_features
-from .physics import alarm_limits, machine_baseline, running_readings, simulate_history
+from app.scoring import WEIGHTS, features, score
+
+from .ml import HORIZON, RiskModel
+from .physics import MODE_KEYS, alarm_limits, machine_baseline, running_readings, simulate_history
 
 ROOT = Path(__file__).resolve().parents[2]
 MIN_PER_DAY = 1440
+SCALE = {"vib": 100, "temp": 10, "pres": 10, "cur": 10}
 TOTAL_MIN = P.DAYS * MIN_PER_DAY
 CATS = ["planned_maintenance", "changeover", "breakdown", "material_shortage", "operator", "maintenance_delay"]
 T0 = datetime.fromisoformat(P.START)
@@ -260,48 +263,33 @@ class Builder:
 
     # ---- predictions ----------------------------------------------------------------------------
     def predictions(self):
+        """Score every machine at the end of every day, from the same rounded telemetry the product stores."""
         self.pred = {}
-        w = {"vib": 0.35, "temp": 0.25, "pres": 0.20, "cur": 0.20}
-        self.health_weights = w
-        ends = [int(np.searchsorted(self.sched_hours, (d + 1) * 24)) - 1 for d in range(P.DAYS)]
+        self.model_params = self.model.params()
+        self.modes = {k: {"label": v["label"], "action": v["action"], "typicalRepairCost": v["cost"], "effect": v["effect"],
+                          "signature": [v["effect"]["vib"], v["effect"]["temp"] / 20, -v["effect"]["pres"] / 0.2, v["effect"]["cur"] / 0.2]} for k, v in P.FAILURE_MODES.items()}
         for m in P.MACHINES:
-            h, base, lim = self.hist[m.id], self.base[m.id], self.limits[m.id]
-            X = build_features(self.readings[m.id], base, h.since)[ends]
-            prob, contrib, rul, lo, hi = self.model.score(X)
-            level = {"vib": X[:, 0], "temp": X[:, 2], "pres": X[:, 4], "cur": X[:, 5]}
-            span = {"vib": 180.0, "temp": 20.0, "pres": 20.0, "cur": 20.0}
-            sev = {s: np.clip(level[s] / span[s], 0, 1) for s in w}
-            use = {s: v for s, v in w.items() if base[s] is not None}
-            mean = sum(sev[s] * v for s, v in use.items()) / sum(use.values())
-            top = np.max([sev[s] for s in use], axis=0)
-            health = 100 * (1 - 0.6 * top - 0.4 * mean)
-            self.pred[m.id] = {
-                "prob": [round(float(x), 4) for x in prob],
-                "health": [round(float(x), 1) for x in health],
-                "rul": [int(x) for x in rul],
-                "rulLow": int(lo[-1]), "rulHigh": int(hi[-1]),
-                "features": [round(float(x), 2) for x in X[-1]],
-                "contributions": [round(float(x), 3) for x in contrib[-1]],
-                "mode": self.likely_mode(X[-1], prob[-1]),
-                "operatingHoursSinceService": int(h.since[-1]),
-            }
+            since, base = self.hist[m.id].since, self.base[m.id]
+            daily, last = [], None
+            for d in range(P.DAYS):
+                op = int(np.searchsorted(self.sched_hours, (d + 1) * 24)) - 1
+                start = int(self.sched_hours[max(0, op - int(since[op]))])
+                last = score(features(self.tel_int[m.id], base, SCALE, start, (d + 1) * 24, int(since[op])), base, self.model_params, self.modes)
+                daily.append(last)
+            self.pred[m.id] = {**last, **{k: [x[k] for x in daily] for k in ("prob", "health", "rul")}, "operatingHoursSinceService": int(since[-1])}
 
-    @staticmethod
-    def likely_mode(x, prob):
-        """Match the pattern of sensor changes to the closest known failure signature (cosine similarity)."""
-        if prob < 0.15:
-            return None
-        v = np.array([x[0] / 100, x[2] / 20, max(x[4], 0) / 20, max(x[5], 0) / 20])
-        best, score = None, -1.0
-        for key, fm in P.FAILURE_MODES.items():
-            e = fm["effect"]
-            u = np.array([e["vib"], e["temp"] / 20, -e["pres"] / 0.2, e["cur"] / 0.2])
-            if not u.any():
-                continue
-            c = float(v @ u / (np.linalg.norm(v) * np.linalg.norm(u) + 1e-9))
-            if c > score:
-                best, score = key, c
-        return {"key": best, "match": round(score, 2)}
+    def live_state(self):
+        """Where the physical plant stands at the clock. The live simulator continues from here; the product never reads it."""
+        out = {}
+        for m in P.MACHINES:
+            h, k = self.hist[m.id], P.KINDS[m.kind]
+            d = float(h.d[-1])
+            script = next((s for s in P.DEVELOPING if s[0] == m.id), None)
+            length = script[2] + script[3] if script else 330
+            out[m.id] = {"d": round(d, 4), "progress": round(d ** (1 / 1.8), 5), "length": length, "mode": MODE_KEYS[int(h.mode[-1])] if h.mode[-1] >= 0 else None,
+                         "modes": list(k.modes), "closedShare": round(min(k.idle * m.idle_factor, 0.8) * 0.72, 4), "stoppedShare": round(min(k.idle * m.idle_factor, 0.8), 4),
+                         "leak": 1.0 if m.id == "M-206" else 0.0}
+        return out
 
     # ---- alerts and work orders -----------------------------------------------------------------
     def alerts_and_orders(self):
@@ -395,12 +383,11 @@ class Builder:
         self.equipment()
         self.line_losses()
         self.telemetry()
+        self.tel_int = {m.id: {s: None if self.tel[m.id][s] is None else [int(round(v)) for v in self.tel[m.id][s] * SCALE[s]] for s in SCALE} for m in P.MACHINES}
         self.production()
         self.predictions()
         self.alerts_and_orders()
-        scale = {"vib": 100, "temp": 10, "pres": 10, "cur": 10}
         shared = lambda name: json.loads((ROOT / "shared" / name).read_text())
-        modes = {k: {"label": v["label"], "action": v["action"], "typicalRepairCost": v["cost"]} for k, v in P.FAILURE_MODES.items()}
         self.events.sort(key=lambda e: e["startMin"])
         self.maint.sort(key=lambda r: r["startMin"])
         units = {"vib": "mm/s", "temp": "°C", "pres": "bar", "cur": "A", "kw": "kW"}
@@ -409,29 +396,32 @@ class Builder:
                    for m in P.MACHINES for k in names if k == "kw" or self.base[m.id][k] is not None]
         return {
             "meta": {"demo": True, "seed": P.SEED, "start": P.START, "clock": P.CLOCK, "days": P.DAYS, "hours": P.HOURS, "shifts": P.SHIFTS,
-                     "scheduled": [[int(P.is_scheduled(d, s)) for s in range(3)] for d in range(P.DAYS)], "scale": {**scale, "kw": 10},
-                     "serviceIntervalHours": 520, "healthWeights": self.health_weights},
+                     "scheduled": [[int(P.is_scheduled(d, s)) for s in range(3)] for d in range(P.DAYS + 1)], "scale": {**SCALE, "kw": 10},
+                     "serviceIntervalHours": 520, "healthWeights": WEIGHTS},
             "factories": P.FACTORIES,
             "lines": [{"id": l.id, "factory": l.factory, "name": l.name, "product": l.product, "targetOee": l.target_oee, "marginSek": l.margin, "priceSek": l.price} for l in P.LINES],
             "machines": [{"id": m.id, "name": m.name, "kind": m.kind, "line": m.line, "cycle": m.cycle, "installed": m.installed, "x": m.x, "y": m.y,
                           "ratedKw": P.KINDS[m.kind].kw, "baseline": self.base[m.id], "limits": self.limits[m.id],
                           "underMaintenance": m.id == P.IN_MAINTENANCE} for m in P.MACHINES],
             "sensors": sensors,
-            "telemetry": {m.id: {**{s: None if self.tel[m.id][s] is None else [int(round(v)) for v in self.tel[m.id][s] * scale[s]] for s in scale},
+            "telemetry": {m.id: {**self.tel_int[m.id],
                                  "kw": [int(round(v)) for v in self.kw[self.idx[m.id]] * 10]} for m in P.MACHINES},
             "production": {"columns": ["day", "shift", "machine", "scheduled", *CATS, "run", "count", "rejects", "scrap"], "rows": self.prod},
             "targets": {"columns": ["day", "shift", "line", "target", "started", "good"], "rows": self.targets},
             "defects": {"columns": ["day", "shift", "machine", "type", "qty"], "rows": self.defects},
             "downtime": [{"id": f"D-{3001 + n}", **e, "at": iso(e["startMin"])} for n, e in enumerate(self.events)],
             "maintenance": [{"id": f"R-{4001 + n}", **r, "at": iso(r["startMin"])} for n, r in enumerate(self.maint)],
-            "failureModes": modes,
+            "failureModes": self.modes,
             "predictions": self.pred,
-            "modelCard": self.model.card,
+            "modelCard": {**self.model.card, "params": self.model_params},
+            "plantState": self.live_state(),
+            "defectTypes": {k: [[n, w] for n, w in v] for k, v in DEFECTS.items()},
+            "decisions": {},
             "alerts": self.alerts,
             "workOrders": self.work_orders,
             "users": [{"id": u, "name": n, "role": r} for u, n, r in P.USERS],
             "technicians": P.TECHNICIANS,
-            "assumptions": shared("assumptions.json"),
+            "assumptions": {k: {**v, "default": v["value"]} for k, v in shared("assumptions.json").items()},
         }
 
 

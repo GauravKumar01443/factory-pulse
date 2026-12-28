@@ -28,7 +28,7 @@ describe('KPIs', () => {
   })
   it('splits scheduled time without a remainder', () => near(lossTree(k).reduce((n, x) => n + x.minutes, 0), k.ppt))
   it('explains the whole OEE change', () => {
-    const e = explainOee(k, kpis(ix, previous(all)!, a))!
+    const e = explainOee(k, kpis(ix, previous(ix, all)!, a))!
     near(e.availability + e.performance + e.quality, e.delta)
   })
   it('counts defects once', () => expect(defects(ix, all, 'type').reduce((n, d) => n + d.qty, 0)).toBe(k.rejects))

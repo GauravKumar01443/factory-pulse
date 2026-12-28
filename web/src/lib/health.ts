@@ -14,7 +14,7 @@ export const healthState = (risk: number, health: number, underMaintenance: bool
   underMaintenance ? 'maintenance' : risk >= RISK_CRITICAL || health < 40 ? 'critical' : risk >= RISK_WARNING || health < 70 ? 'warning' : 'healthy'
 
 export type MachineHealth = {
-  machine: Machine; state: HealthState; status: 'Running' | 'Stopped' | 'In maintenance'; health: number; risk: number; rul: number; rulLow: number; rulHigh: number; capped: boolean
+  machine: Machine; state: HealthState; status: 'Running' | 'Stopped' | 'In maintenance' | 'Idle'; health: number; risk: number; rul: number; rulLow: number; rulHigh: number; capped: boolean
   lastMaintenance: string | null; next: { at: string | null; label: string; reason: string }; since: number; mode: { key: string; label: string; action: string; match: number } | null
 }
 
@@ -38,7 +38,8 @@ export function machineHealth(ix: Index, m: Machine): MachineHealth {
   const state = healthState(risk, health, m.underMaintenance)
   const serviced = ds.maintenance.filter((r) => r.machine === m.id)
   const end = ds.meta.hours * 60
-  const stopped = ds.downtime.some((e) => e.machine === m.id && e.startMin + e.minutes >= end)
+  const open = ds.meta.scheduled[Math.floor((ds.meta.hours - 1) / 24)]![Math.floor(((ds.meta.hours - 1) % 24) / 8)] === 1
+  const stopped = ds.downtime.slice(-250).some((e) => (e.machine === m.id || (e.scope === 'line' && e.line === m.line && m.cycle)) && e.startMin + e.minutes >= end)
   const dueIn = ds.meta.serviceIntervalHours - p.operatingHoursSinceService
   const next = m.underMaintenance ? { at: null, label: 'In progress', reason: 'Planned service under way' }
     : risk >= RISK_CRITICAL ? { at: toIso(new Date(ix.start.getTime() + end * 6e4 + 864e5)), label: 'Within 24 h', reason: 'Failure risk at or above 60%' }
@@ -47,7 +48,7 @@ export function machineHealth(ix: Index, m: Machine): MachineHealth {
           : { at: addOperatingHours(ix, dueIn), label: '', reason: `Service interval of ${ds.meta.serviceIntervalHours} operating hours` }
   const mode = p.mode ? { key: p.mode.key, match: p.mode.match, label: ds.failureModes[p.mode.key]!.label, action: ds.failureModes[p.mode.key]!.action } : null
   return {
-    machine: m, state, status: m.underMaintenance ? 'In maintenance' : stopped ? 'Stopped' : 'Running', health, risk, rul, rulLow: p.rulLow, rulHigh: p.rulHigh,
+    machine: m, state, status: m.underMaintenance ? 'In maintenance' : !open ? 'Idle' : stopped ? 'Stopped' : 'Running', health, risk, rul, rulLow: p.rulLow, rulHigh: p.rulHigh,
     capped: rul >= RUL_DISPLAY_LIMIT, lastMaintenance: serviced.length ? last(serviced).at : null, next, since: p.operatingHoursSinceService, mode,
   }
 }

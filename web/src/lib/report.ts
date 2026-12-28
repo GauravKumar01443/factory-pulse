@@ -22,11 +22,12 @@ export type Report = { title: string; plant: string; period: string; generated: 
 
 export function reportScope(id: ReportId, s: Scope, ix: Index): Scope {
   const days = REPORTS.find((r) => r.id === id)!.days
-  return days ? { ...s, from: Math.max(0, s.to - days + 1) } : { ...s, to: Math.min(s.to, ix.ds.meta.days - 1) }
+  if (id === 'daily') { let to = Math.min(s.to, ix.ds.meta.days - 1); while (to > 0 && !ix.ds.meta.scheduled[to]!.some(Boolean)) to--; return { ...s, from: to, to } }
+  return days ? { ...s, to: Math.min(s.to, ix.ds.meta.days - 1), from: Math.max(0, Math.min(s.to, ix.ds.meta.days - 1) - days + 1) } : { ...s, to: Math.min(s.to, ix.ds.meta.days - 1) }
 }
 
 export function buildReport(id: ReportId, given: Scope, ix: Index, a: Assumptions): Report {
-  const s = reportScope(id, given, ix), k = kpis(ix, s, a), p = previous(s), b = p ? kpis(ix, p, a) : null, spec = REPORTS.find((r) => r.id === id)!
+  const s = reportScope(id, given, ix), k = kpis(ix, s, a), p = previous(ix, s), b = p ? kpis(ix, p, a) : null, spec = REPORTS.find((r) => r.id === id)!
   const rel = reliability(ix, s), f = financials(ix, s, a), recs = recommendations(ix, s, a)
   const pts = (n: number) => `${num(n * 100, 1)} pts`
   const rate = (now: number | null, was: number | null | undefined) => (now == null || was == null ? '' : signed(now - was, pts))

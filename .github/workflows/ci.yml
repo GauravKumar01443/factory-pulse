@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: pip install -r backend/requirements.txt
-      - run: python -m sim.generate && python -m pytest -q
+      - run: python -m sim.generate && (cd ../web && npm ci && npm run reports) && python -m pytest -q
         working-directory: backend
         env: { TEST_DATABASE_URL: "postgresql+psycopg://postgres:test@localhost:5432/fp" }
       - run: python -m app.seed && python -m app.export_kpis
         working-directory: backend
-      - run: npm ci && npm test && npm run build
+      - run: npm test && npm run build
         working-directory: web

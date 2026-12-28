@@ -1,8 +1,8 @@
-import { Activity, Bell, Bot, ChevronDown, Factory, FileText, Gauge, LayoutDashboard, LogOut, Menu, Search, Settings2, TimerOff, Wrench, X, Zap } from 'lucide-react'
+import { Bell, Bot, ChevronDown, Factory, FileText, Gauge, LayoutDashboard, LogOut, Menu, Pause, Play, Search, Settings2, TimerOff, Wrench, X, Zap } from 'lucide-react'
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import { API } from './lib/api'
 import { dayDate, linesIn, machinesIn } from './lib/analytics'
-import { stamp } from './lib/format'
+import { fmtDayLong, plantDate, plural } from './lib/format'
 import { periodLabel } from './lib/recommend'
 import type { Role } from './lib/types'
 import { Alerts } from './pages/Alerts'
@@ -15,8 +15,8 @@ import { Overview } from './pages/Overview'
 import { Production } from './pages/Production'
 import { ReportsArea } from './pages/Reports'
 import { Settings } from './pages/Settings'
-import { ROLES, useStore } from './store'
-import { Button, cx, Field, IconButton, Select } from './ui/kit'
+import { PACES, ROLES, useStore } from './store'
+import { Button, cx, Field, IconButton, Segmented, Select } from './ui/kit'
 import { AlertRow, OrderDialog } from './ui/shared'
 
 const NAV = [
@@ -63,16 +63,32 @@ function SearchBox() {
   )
 }
 
+function PlantClock() {
+  const { ds, live } = useStore(), [sure, setSure] = useState(false), t = plantDate(ds.meta.clock)
+  const time = `${fmtDayLong(t)}, ${ds.meta.clock.slice(11)}`
+  return (
+    <div className="flex items-center gap-1">
+      {!API && <IconButton label={live.on ? 'Pause the plant' : 'Run the plant'} onClick={() => live.setOn(!live.on)}>{live.on ? <Pause size={16} /> : <Play size={16} />}</IconButton>}
+      <Pop label={`Plant time ${time}`} className="flex h-9 items-center gap-2 rounded-md px-1.5 hover:bg-raise" button={<><span className={cx('size-2 shrink-0 rounded-full', live.on ? 'bg-good' : 'bg-quiet')} /><span className="num text-left text-xs leading-4 font-medium whitespace-nowrap">{time}<span className="block font-normal text-mute">{live.on ? 'Live' : API ? 'No new data' : 'Paused'}, demo data</span></span></>}>{() => (
+        <div className="flex flex-col gap-3"><p>{API ? 'The clock follows the hours received from the plant.' : 'The simulated plant runs on its own clock. Machines wear, stop and get repaired as time passes, and your work orders and accepted measures change what happens.'}</p>
+          {!API && <><div><p className="mb-1 text-xs text-mute">One plant hour takes {plural(live.pace, 'second')}</p><Segmented label="Pace" value={String(live.pace)} onChange={(v) => live.setPace(Number(v))} items={PACES.map((p) => ({ id: String(p.s), label: p.label }))} /></div>
+            <div className="border-t border-line pt-3"><p className="mb-2 text-xs text-mute">Your session is saved in this browser.</p><Button small onClick={() => (sure ? void live.restart() : setSure(true))}>{sure ? 'Discard everything and restart' : 'Start over from 19 Dec'}</Button></div></>}
+          <dl className="flex flex-col gap-1 border-t border-line pt-3 text-xs [&_div]:flex [&_div]:justify-between [&_dt]:text-mute"><div><dt>Sensors reporting</dt><dd className="num">{ds.sensors.length}</dd></div><div><dt>Risk model</dt><dd>{ds.modelCard.version}</dd></div></dl></div>)}
+      </Pop>
+    </div>
+  )
+}
+
 function DateRange() {
   const { ix, scope, setScope } = useStore(), last = ix.ds.meta.days - 1, span = scope.to - scope.from + 1
   const iso = (d: number) => dayDate(ix, d).toISOString().slice(0, 10), parse = (v: string) => Math.round((Date.parse(`${v}T06:00:00Z`) - ix.start.getTime()) / 864e5)
   const clamp = (d: number) => Math.min(last, Math.max(0, d))
   const presets = [['Last day', 1], ['Last 7 days', 7], ['Last 14 days', 14], ['Last 30 days', 30], ['Last 13 weeks', 91]] as const
   return (
-    <Pop label="Date range" className="num flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-2.5 whitespace-nowrap hover:bg-raise" button={<>{scope.to === last && presets.find((p) => p[1] === span)?.[0] || periodLabel(ix, scope)}<ChevronDown size={14} /></>}>
-      {(close) => <div className="flex flex-col gap-1">{presets.map(([l, n]) => <button key={l} type="button" onClick={() => { setScope({ from: last - n + 1, to: last }); close() }} className={cx('rounded-md px-2.5 py-1.5 text-left hover:bg-raise', scope.to === last && span === n && 'bg-raise font-semibold')}>{l}</button>)}
-        <div className="mt-1 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs font-medium"><label>From<input id="range-from" type="date" className={cx(Field, 'mt-1 px-2')} min={iso(0)} max={iso(scope.to)} value={iso(scope.from)} onChange={(e) => e.target.value && setScope({ from: Math.min(clamp(parse(e.target.value)), scope.to) })} /></label><label>To<input id="range-to" type="date" className={cx(Field, 'mt-1 px-2')} min={iso(scope.from)} max={iso(last)} value={iso(scope.to)} onChange={(e) => e.target.value && setScope({ to: Math.max(clamp(parse(e.target.value)), scope.from) })} /></label></div>
-        <p className="mt-1 text-xs text-mute">Data covers {periodLabel(ix, { ...scope, from: 0, to: last })} 2026.</p></div>}
+    <Pop label="Date range" className="num flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-2.5 whitespace-nowrap hover:bg-raise" button={<>{scope.to > last ? 'Today so far' : (scope.to === last && presets.find((p) => p[1] === span)?.[0]) || periodLabel(ix, scope)}<ChevronDown size={14} /></>}>
+      {(close) => <div className="flex flex-col gap-1">{ix.ds.meta.hours % 24 > 0 && <button type="button" onClick={() => { setScope({ from: last + 1, to: last + 1 }); close() }} className={cx('rounded-md px-2.5 py-1.5 text-left hover:bg-raise', scope.to > last && 'bg-raise font-semibold')}>Today so far</button>}{presets.map(([l, n]) => <button key={l} type="button" onClick={() => { setScope({ from: last - n + 1, to: last }); close() }} className={cx('rounded-md px-2.5 py-1.5 text-left hover:bg-raise', scope.to === last && span === n && 'bg-raise font-semibold')}>{l}</button>)}
+        <div className="mt-1 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs font-medium"><label>From<input id="range-from" type="date" className={cx(Field, 'mt-1 px-2')} min={iso(0)} max={iso(scope.to)} value={iso(Math.min(scope.from, last))} onChange={(e) => e.target.value && setScope({ from: Math.min(clamp(parse(e.target.value)), scope.to) })} /></label><label>To<input id="range-to" type="date" className={cx(Field, 'mt-1 px-2')} min={iso(scope.from)} max={iso(last)} value={iso(Math.min(scope.to, last))} onChange={(e) => e.target.value && setScope({ to: Math.max(clamp(parse(e.target.value)), scope.from) })} /></label></div>
+        <p className="mt-1 text-xs text-mute">Finished days: {periodLabel(ix, { ...scope, from: 0, to: last })}.</p></div>}
     </Pop>
   )
 }
@@ -90,7 +106,7 @@ export function App() {
       <nav aria-label="Main" className={cx('z-50 flex w-56 shrink-0 flex-col bg-rail text-[#c3c9cb] max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:transition-transform', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
         <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-[17px] font-semibold text-white"><svg viewBox="0 0 28 28" className="size-7" aria-hidden><rect width="28" height="28" rx="5" fill="#fff" /><path d="M4 20v-7l5 3v-3l5 3V9h3v11z" fill="#15191c" /><path d="M17 15h2l1.500-4 2 8 1.500-4h2" fill="none" stroke="#257de0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg><span className="narrow">Factory Pulse</span></a>
         <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{NAV.map(({ hash, label, icon: I }) => <li key={hash}><a href={`#${hash}`} aria-current={section === hash ? 'page' : undefined} className={cx('flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium', section === hash ? 'bg-[#2b3237] text-white' : 'hover:bg-[#20262a] hover:text-white')}><I size={17} aria-hidden />{label}</a></li>)}</ul>
-        <div className="border-t border-[#2b3237] px-4 py-3 text-xs"><p className="font-semibold text-white">Demo data</p><p>A simulated plant. No real equipment, company or result is shown.</p></div>
+        <div className="border-t border-[#2b3237] px-4 py-3 text-xs"><p className="font-semibold text-white">Demo data</p><p>A simulated plant that runs live. No real equipment, company or result is shown.</p></div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="z-30 flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2.5 sm:px-5">
@@ -100,7 +116,7 @@ export function App() {
           <div className="order-last flex w-full justify-start md:order-none md:w-auto md:flex-1 md:justify-center"><SearchBox /></div>
           <div className="ml-auto flex items-center gap-1">
             {window.claude && createElement('claude-share')}
-            <Pop label="System status" className="flex h-9 items-center gap-1.5 rounded-md px-1 hover:bg-raise sm:px-2" button={<><Activity size={16} className="hidden text-info sm:block" /><span className="rounded-sm bg-warn-wash px-1.5 text-xs font-semibold whitespace-nowrap text-warn-ink">Demo data</span></>}>{() => <div className="flex flex-col gap-2"><p className="font-semibold">System status</p><dl className="flex flex-col gap-1.5 text-xs [&_div]:flex [&_div]:justify-between [&_div]:gap-3 [&_dt]:text-mute"><div><dt>Source</dt><dd>{API ? 'API with demo database' : 'Built-in demo snapshot'}</dd></div><div><dt>Demo clock</dt><dd className="num">{stamp(ds.meta.clock)}</dd></div><div><dt>Sensors reporting</dt><dd className="num">{ds.sensors.length} simulated</dd></div><div><dt>Risk model</dt><dd>{ds.modelCard.version}</dd></div><div><dt>Live machine feed</dt><dd>Not connected</dd></div></dl></div>}</Pop>
+            <PlantClock />
             <Pop wide label={`Notifications, ${open.length} open`} className="relative grid size-9 place-items-center rounded-md hover:bg-raise" button={<><Bell size={18} />{open.length > 0 && <span className="num absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#c22728] px-1 text-[11px] font-semibold text-white">{open.length}</span>}</>}>{(close) => <div><div className="mb-2 flex items-center justify-between"><p className="font-semibold">Open alerts</p><Button small kind="plain" onClick={() => { go('alerts'); close() }}>All alerts</Button></div>{open.length ? <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">{open.slice(0, 6).map((x) => <AlertRow key={x.id} alert={x} compact />)}</ul> : <p className="py-3 text-mute">Nothing new. Acknowledged alerts are on the alerts page.</p>}</div>}</Pop>
             <Pop label={`Account, ${user.name}`} className="flex h-9 items-center gap-2 rounded-md px-1.5 text-left hover:bg-raise" button={<><span className="grid size-7 place-items-center rounded-full bg-solid text-xs font-semibold text-on-solid">{user.name.split(' ').map((n) => n[0]).join('')}</span><span className="hidden leading-4 xl:block"><span className="block font-medium">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></span><ChevronDown size={14} className="hidden xl:block" /></>}>{(close) => <div className="flex flex-col gap-2"><p><span className="font-semibold">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></p>{signOut ? <Button onClick={signOut}><LogOut size={15} />Sign out</Button> : <><p className="border-t border-line pt-2 text-xs text-mute">View the demo as another role</p><ul>{(Object.keys(ROLES) as Role[]).map((r) => <li key={r}><button type="button" aria-pressed={r === user.role} onClick={() => { setRole(r); go('overview'); close() }} className={cx('w-full rounded-md px-2.5 py-1.5 text-left hover:bg-raise', r === user.role && 'bg-raise font-semibold')}>{ROLES[r].label}<span className="block text-xs font-normal text-mute">{ROLES[r].focus}</span></button></li>)}</ul></>}</div>}</Pop>
           </div>
@@ -116,7 +132,7 @@ export function App() {
         </main>
       </div>
       <OrderDialog />
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2" role="status">{toasts.map((t) => <p key={t.id} className={cx('fade-in rounded-md px-4 py-2.5 font-medium shadow-lg', t.tone === 'error' ? 'bg-[#b32224] text-white' : 'bg-solid text-on-solid')}>{t.text}</p>)}</div>
+      <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2" role="status">{toasts.map((t) => <p key={t.id} className={cx('fade-in rounded-md px-4 py-2.5 font-medium shadow-lg', t.tone !== 'ok' ? 'bg-[#b32224] text-white' : 'bg-solid text-on-solid')}>{t.text}</p>)}</div>
     </div>
   )
 }

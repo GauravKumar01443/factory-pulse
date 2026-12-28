@@ -50,7 +50,7 @@ def seed(session, data: dict, password: str = DEMO_PASSWORD) -> None:
     bulk(m.Alert, [{"id": a["id"], "at": dt(a["at"]), "factory_id": a["factory"], "line_id": a["line"], "machine_id": a["machine"], "acknowledged_at": dt(a["acknowledgedAt"]), "resolved_at": dt(a["resolvedAt"]), **{k: a[k] for k in ("type", "severity", "title", "detail", "rule", "status", "assignee")}} for a in data["alerts"]])
     bulk(m.WorkOrder, [{"id": w["id"], "machine_id": w["machine"], "created_at": dt(w["createdAt"]), "due_at": dt(w["dueAt"]), "completed_at": dt(w["completedAt"]), "alert_id": w["alertId"], **{k: w[k] for k in ("title", "type", "priority", "status", "assignee", "source", "notes")}} for w in data["workOrders"]])
     bulk(m.Assumption, [{"key": k, "value": s["value"], "spec": s} for k, s in data["assumptions"].items()])
-    bulk(m.MetaDocument, [{"key": k, "value": data[k] if k != "technicians" else {"names": data[k]}} for k in ("meta", "modelCard", "failureModes", "technicians")])
+    bulk(m.MetaDocument, [{"key": k, "value": data[k] if k != "technicians" else {"names": data[k]}} for k in ("meta", "modelCard", "failureModes", "technicians", "plantState", "defectTypes")])
     session.commit()
 
 

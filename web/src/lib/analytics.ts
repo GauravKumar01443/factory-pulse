@@ -69,7 +69,9 @@ export const machinesIn = (ix: Index, s: Pick<Scope, 'factory' | 'line' | 'machi
   const lines = new Set(linesIn(ix, s).map((l) => l.id))
   return ix.ds.machines.filter((m) => lines.has(m.line) && (!s.machine || m.id === s.machine))
 }
-export const previous = (s: Scope): Scope | null => {
+/** The equally long period before. A day still in progress has no fair comparison. */
+export const previous = (ix: Index, s: Scope): Scope | null => {
+  if (s.to >= ix.ds.meta.days) return null
   const n = s.to - s.from + 1
   return s.from - n >= 0 ? { ...s, from: s.from - n, to: s.from - 1 } : null
 }

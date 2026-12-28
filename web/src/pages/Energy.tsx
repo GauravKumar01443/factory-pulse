@@ -10,7 +10,7 @@ import { RecList } from '../ui/shared'
 export function Energy() {
   const { ix, scope, a, go, setScope } = useStore()
   const m = useMemo(() => {
-    const p = previous(scope), k = kpis(ix, scope, a), whole = { ...scope, machine: null }, last = ix.ds.meta.days - 1
+    const p = previous(ix, scope), k = kpis(ix, scope, a), whole = { ...scope, machine: null }, last = ix.ds.meta.days - 1
     const recent = energy(ix, { ...scope, from: last - 1, to: last, shift: null })
     return { k, was: p && kpis(ix, p, a), p, days: trend(ix, scope, a), lines: byLine(ix, whole, a), linesWas: p && byLine(ix, { ...p, machine: null }, a), machines: byMachine(ix, scope, a).sort((x, y) => y.k.energyKwh - x.k.energyKwh), heat: heatmap(ix, scope), recent, fc: forecastEnergy(ix, { ...scope, shift: null }), recs: recommendations(ix, scope, a).filter((r) => r.area === 'energy') }
   }, [ix, scope, a])

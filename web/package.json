@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "plant": "rolldown scripts/plant.ts --platform node -o build/plant.mjs --log-level silent && node build/plant.mjs",
+    "reports": "rolldown scripts/reports.ts --platform node -o build/reports.mjs --log-level silent && node build/reports.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

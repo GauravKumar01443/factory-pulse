@@ -3,14 +3,25 @@
 ## Shape
 
 ```
-sim (seeded generator + model training)
-        │ dataset.json
-        ├──────────────► web demo (static snapshot, changes kept in the browser)
-        ▼
-PostgreSQL / SQLite ◄── ingestion (HTTP, MQTT)
-        │
-     FastAPI ── /dataset, /kpis, actions, audit ──► web client (sign-in)
+Demo:        plant.ts ── hourly report ──► pipeline.ts ──► screens         (all in the browser, saved in IndexedDB)
+
+Self-hosted: plant.ts or real systems ── hourly report / raw readings / MQTT ──► API
+                 ▲                                                    pipeline.py ──► PostgreSQL
+                 └── work orders and accepted measures ◄──────────────────┘   │
+                                                          web client ◄── /live every 2.5 s
 ```
+
+Each hour the pipeline stores the data, moves the plant clock, scores every machine, and raises or closes alerts. It exists in TypeScript for the demo and in Python for the server. `web/tests/live.test.ts` replays 80 plant hours through both and requires the same scores and the same alerts.
+
+The simulated plant only reads two things from the platform: work orders and accepted measures. An assigned order starts when it falls due, takes the machine offline for two to three hours and resets its wear. An accepted measure changes the matching behaviour, such as standby load or changeover length. The platform then measures the effect from the data alone.
+
+### Connecting real machines
+
+- `POST /api/v1/ingest/hour`: a finished hour with readings, production, stops, maintenance and order progress. The format is `HourReport` in `web/src/lib/pipeline.ts`.
+- `POST /api/v1/ingest/readings` or MQTT: raw vibration, temperature, pressure and current. The first reading of a new hour closes the hour before it. This path carries no production, stop or energy data, so those figures need the hourly report.
+- `GET /api/v1/ingest/instructions`: open work orders and accepted measures.
+
+All of them use the `X-Ingest-Key` header.
 
 The web client works from one dataset object and computes every figure in `web/src/lib`. In the demo the object comes from a file; in the full stack `/api/v1/dataset` rebuilds the identical object from the database (a test checks that nothing is lost).
 
@@ -18,7 +29,7 @@ The web client works from one dataset object and computes every figure in `web/s
 
 ## Data model
 
-factories → production_lines → machines → sensors → sensor_readings. Hanging off machines or lines: production_records, line_shift_output, defect_records, energy_consumption, downtime_events, maintenance_records, predictions, alerts, work_orders. Also users, ai_recommendations (decisions people took), assumptions, audit_log.
+factories → production_lines → machines → sensors → sensor_readings. Hanging off machines or lines: production_records, line_shift_output, defect_records, energy_consumption, downtime_events, maintenance_records, predictions, alerts, work_orders. Also users, ai_recommendations (measures people accepted or dismissed), assumptions, audit_log.
 
 `sensor_readings` has the key (sensor_id, ts). On TimescaleDB, convert it with `SELECT create_hypertable('sensor_readings', 'ts', migrate_data => true);` and add a retention policy.
 
@@ -42,7 +53,7 @@ Before using this on a real site: collect labelled failures, retrain, and valida
 
 ## Assistant
 
-The assistant matches a question to one of about 18 analyses, runs the same functions the pages use, and shows its evidence. It declines anything else. In the version hosted on claude.ai, people can also pass a question to Claude with a sheet of calculated facts. That answer is labelled as model-written. The self-hosted version has no language model connected.
+The assistant matches a question to one of about 18 analyses, runs the same functions the pages use, and shows its evidence. It declines anything else. In the version hosted on claude.ai, people can pass a question it has declined to Claude, with a sheet of calculated facts. That answer is labelled as model-written. The self-hosted version has no language model connected.
 
 ## Security
 
@@ -50,7 +61,7 @@ Passwords are hashed with scrypt, sessions use signed tokens, and every change c
 
 ## Not built yet
 
-- An OPC UA client. A node-mapping template is in `backend/app/ingest/opcua_map.example.json`.
-- Jobs that roll up new readings, rescore machines and raise alerts as data arrives. Ingested readings are stored and can be queried, but dashboards show the seeded period.
+- An OPC UA client. A gateway that speaks OPC UA can publish to MQTT or call the ingest API.
 - Several tenants, single sign-on, user administration, login rate limiting, database migrations.
 - Alert delivery by email or chat.
+- A model validated on real failures.

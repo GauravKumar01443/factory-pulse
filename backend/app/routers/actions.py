@@ -16,11 +16,14 @@ router = APIRouter(tags=["actions"])
 
 
 def now(db: Session) -> datetime:
-    """The demo runs on a fixed clock so that new records line up with the dataset."""
+    """Plant time: the end of the last hour received."""
     return datetime.fromisoformat(db.get(m.MetaDocument, "meta").value["clock"])
 
 
 def audit(db: Session, user: m.User, action: str, target: str, detail: dict):
+    """Log the change and bump the revision, so other open browsers pick it up."""
+    doc = db.get(m.MetaDocument, "meta", with_for_update=True, populate_existing=True)
+    doc.value = {**doc.value, "rev": doc.value.get("rev", 0) + 1}
     db.add(m.AuditEntry(at=datetime.now(), user_id=user.id, action=action, target=target, detail=detail))
 
 
@@ -103,23 +106,24 @@ def change_work_order(order_id: str, body: WorkOrderChange, db: Session = Depend
 
 class Decision(BaseModel):
     title: str
-    status: Literal["accepted", "dismissed"]
-    evidence: dict = {}
-
-
-@router.get("/recommendations/decisions")
-def decisions(db: Session = Depends(get_db), user: m.User = Depends(current_user)):
-    return {r.key: r.status for r in db.scalars(select(m.RecommendationDecision))}
+    status: Literal["accepted", "dismissed"] | None  # null withdraws the decision
+    targets: list[str] = []
+    evidence: list[dict] = []
 
 
 @router.put("/recommendations/{key}/decision")
 def decide(key: str, body: Decision, db: Session = Depends(get_db), user: m.User = Depends(require("recommendations:decide"))):
-    row = db.get(m.RecommendationDecision, key) or m.RecommendationDecision(key=key)
-    row.title, row.status, row.evidence, row.decided_by, row.decided_at = body.title, body.status, body.evidence, user.id, now(db)
-    db.add(row)
+    row = db.get(m.RecommendationDecision, key)
+    if body.status is None:
+        if row:
+            db.delete(row)
+    else:
+        row = row or m.RecommendationDecision(key=key)
+        row.title, row.status, row.targets, row.evidence, row.decided_by, row.decided_at = body.title, body.status, body.targets, body.evidence, user.id, now(db)
+        db.add(row)
     audit(db, user, "recommendation.decide", key, {"status": body.status})
     db.commit()
-    return {"key": key, "status": row.status}
+    return {"key": key, "status": body.status}
 
 
 @router.put("/assumptions")

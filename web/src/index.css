@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+/* Colour roles. Every value has a light and a dark step; components never use raw colours. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eeefed, #0e1012);
+  --panel: light-dark(#ffffff, #181b1e);
+  --raise: light-dark(#f6f6f4, #202428);
+  --line: light-dark(#dcdedb, #2d3236);
+  --line-strong: light-dark(#b9bdb9, #454c51);
+  --ink: light-dark(#15181a, #eceeed);
+  --mute: light-dark(#5a6063, #a0a7ab);
+  --accent: light-dark(#1b64be, #6aabf1);
+  --accent-wash: light-dark(#e6effa, #1c2c3f);
+  --solid: light-dark(#15181a, #eceeed);
+  --on-solid: light-dark(#ffffff, #15181a);
+  --good: light-dark(#0b8a1f, #2fb544);
+  --good-ink: light-dark(#006c10, #6cd07a);
+  --good-wash: light-dark(#e3f2e4, #17301b);
+  --warn: light-dark(#f0a400, #fbb315);
+  --warn-ink: light-dark(#7a4e00, #fbc551);
+  --warn-wash: light-dark(#fdf0d2, #38290a);
+  --crit: light-dark(#d42f30, #ea5455);
+  --crit-ink: light-dark(#ae1f21, #ff9595);
+  --crit-wash: light-dark(#fce6e5, #3d1a1b);
+  --info: light-dark(#257de0, #338ced);
+  --s1: light-dark(#257de0, #338ced);
+  --s2: light-dark(#f47230, #e76624);
+  --s3: light-dark(#00b894, #00a888);
+  --s4: light-dark(#f2a600, #d28e05);
+  --quiet: light-dark(#a9b0ad, #5d666b);
+  --rail: #15191c;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-accent: var(--accent);
+  --color-accent-wash: var(--accent-wash);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-good-wash: var(--good-wash);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-wash: var(--warn-wash);
+  --color-crit: var(--crit);
+  --color-crit-ink: var(--crit-ink);
+  --color-crit-wash: var(--crit-wash);
+  --color-info: var(--info);
+  --color-quiet: var(--quiet);
+  --color-rail: var(--rail);
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --font-sans: Archivo, 'Segoe UI', system-ui, sans-serif;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 20px; overflow-x: clip; }
+  * { min-width: 0; border-color: var(--line); }
+  h1, h2, h3 { text-wrap: balance; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  table { border-collapse: collapse; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog { color: inherit; margin: auto; }
+  @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+@utility narrow { font-stretch: 87%; }
+
+.recharts-surface:focus-visible, .recharts-wrapper *:focus { outline: none; }
+.belt { background: repeating-linear-gradient(90deg, var(--line-strong) 0 2px, transparent 2px 14px), var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  .belt-run { animation: belt 1.6s linear infinite; }
+  .fade-in { animation: fade 0.16s ease-out; }
+}
+@keyframes belt { to { background-position: 14px 0, 0 0; } }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } }

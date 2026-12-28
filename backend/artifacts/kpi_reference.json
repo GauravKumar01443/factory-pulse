@@ -1,0 +1,218 @@
+[
+ {
+  "scope": {
+   "factory": "F1",
+   "line": null,
+   "machine": null,
+   "from": 61,
+   "to": 90
+  },
+  "kpis": {
+   "oee": 0.7233077851411149,
+   "availability": 0.9366517753170587,
+   "performance": 0.777804674165152,
+   "quality": 0.992828945274629,
+   "output": 86112,
+   "target": 86870,
+   "attainment": 0.9912743179463567,
+   "plannedMinutes": 24795,
+   "unplannedMinutes": 30310,
+   "defectRate": 0.04157895928113895,
+   "scrapRate": 0.025463434508046445,
+   "energyKwh": 365274.9,
+   "peakKw": 650.0,
+   "energyCostSek": 401802.3900000001,
+   "co2Kg": 10958.247,
+   "maintenanceCostSek": 872354.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F1",
+   "line": null,
+   "machine": null,
+   "from": 84,
+   "to": 90
+  },
+  "kpis": {
+   "oee": 0.7153695379279319,
+   "availability": 0.9274783403718054,
+   "performance": 0.7768716823332903,
+   "quality": 0.9928356781791623,
+   "output": 19106,
+   "target": 19856,
+   "attainment": 0.9622280419016922,
+   "plannedMinutes": 5516,
+   "unplannedMinutes": 8425,
+   "defectRate": 0.044581130540870276,
+   "scrapRate": 0.028771858479056528,
+   "energyKwh": 84872.4,
+   "peakKw": 650.0,
+   "energyCostSek": 93359.64,
+   "co2Kg": 2546.1719999999996,
+   "maintenanceCostSek": 241002.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F1",
+   "line": "L2",
+   "machine": null,
+   "from": 77,
+   "to": 83
+  },
+  "kpis": {
+   "oee": 0.7303252096162544,
+   "availability": 0.9008193299238075,
+   "performance": 0.8174313742529136,
+   "quality": 0.9918072821402648,
+   "output": 8104,
+   "target": 8192,
+   "attainment": 0.9892578125,
+   "plannedMinutes": 2576,
+   "unplannedMinutes": 1574,
+   "defectRate": 0.04010115606936416,
+   "scrapRate": 0.024084778420038536,
+   "energyKwh": 39404.6,
+   "peakKw": 303.6,
+   "energyCostSek": 43345.060000000005,
+   "co2Kg": 1182.138,
+   "maintenanceCostSek": 31058.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F1",
+   "line": "L1",
+   "machine": "M-104",
+   "from": 0,
+   "to": 90
+  },
+  "kpis": {
+   "oee": 0.6670624897270498,
+   "availability": 0.950850851858188,
+   "performance": 0.7070602305079006,
+   "quality": 0.9921965433281443,
+   "output": 49207,
+   "target": 49920,
+   "attainment": 0.9857171474358974,
+   "plannedMinutes": 2492,
+   "unplannedMinutes": 2861,
+   "defectRate": 0.007697759577902902,
+   "scrapRate": 0.0048037169744458005,
+   "energyKwh": 10909.3,
+   "peakKw": 7.5,
+   "energyCostSek": 12000.23,
+   "co2Kg": 327.27899999999994,
+   "maintenanceCostSek": 90208.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F1",
+   "line": "L2",
+   "machine": "M-206",
+   "from": 30,
+   "to": 60
+  },
+  "kpis": {
+   "oee": null,
+   "availability": null,
+   "performance": null,
+   "quality": null,
+   "output": 36567,
+   "target": 37376,
+   "attainment": 0.9783550941780822,
+   "plannedMinutes": 112,
+   "unplannedMinutes": 618,
+   "defectRate": 0.0,
+   "scrapRate": 0.0,
+   "energyKwh": 34690.3,
+   "peakKw": 59.0,
+   "energyCostSek": 38159.33000000001,
+   "co2Kg": 1040.709,
+   "maintenanceCostSek": 25178.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F2",
+   "line": null,
+   "machine": null,
+   "from": 0,
+   "to": 90
+  },
+  "kpis": {
+   "oee": 0.7495251305011268,
+   "availability": 0.9303507975871903,
+   "performance": 0.8115146418076806,
+   "quality": 0.992757334667859,
+   "output": 129593,
+   "target": 129168,
+   "attainment": 1.0032902886163755,
+   "plannedMinutes": 27830,
+   "unplannedMinutes": 32715,
+   "defectRate": 0.028506660399244876,
+   "scrapRate": 0.017483074170387948,
+   "energyKwh": 502976.4,
+   "peakKw": 313.1,
+   "energyCostSek": 553274.04,
+   "co2Kg": 15089.292,
+   "maintenanceCostSek": 937064.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F2",
+   "line": "L5",
+   "machine": "M-503",
+   "from": 90,
+   "to": 90
+  },
+  "kpis": {
+   "oee": 0.6756597222222223,
+   "availability": 0.96875,
+   "performance": 0.6996415770609319,
+   "quality": 0.996875,
+   "output": 953,
+   "target": 1095,
+   "attainment": 0.8703196347031964,
+   "plannedMinutes": 45,
+   "unplannedMinutes": 0,
+   "defectRate": 0.0031088082901554403,
+   "scrapRate": 0.0,
+   "energyKwh": 545.8,
+   "peakKw": 24.4,
+   "energyCostSek": 600.38,
+   "co2Kg": 16.374,
+   "maintenanceCostSek": 0.0
+  }
+ },
+ {
+  "scope": {
+   "factory": "F1",
+   "line": null,
+   "machine": null,
+   "from": 85,
+   "to": 85
+  },
+  "kpis": {
+   "oee": null,
+   "availability": null,
+   "performance": null,
+   "quality": null,
+   "output": 0,
+   "target": 0,
+   "attainment": null,
+   "plannedMinutes": 0,
+   "unplannedMinutes": 0,
+   "defectRate": null,
+   "scrapRate": null,
+   "energyKwh": 4517.2,
+   "peakKw": 191.0,
+   "energyCostSek": 4968.92,
+   "co2Kg": 135.516,
+   "maintenanceCostSek": 0.0
+  }
+ }
+]

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "alerts:manage": "Acknowledge, assign and resolve alerts",
+    "workorders:manage": "Create and update maintenance work orders",
+    "recommendations:decide": "Accept or dismiss recommendations",
+    "assumptions:edit": "Edit financial and emission assumptions",
+    "reports:export": "Export reports as CSV and PDF"
+  },
+  "roles": {
+    "executive": { "label": "Executive", "focus": "Financial and strategic view", "grants": ["reports:export", "recommendations:decide"] },
+    "manufacturing_director": { "label": "Manufacturing director", "focus": "Site performance and cost", "grants": ["reports:export", "recommendations:decide", "assumptions:edit"] },
+    "plant_manager": { "label": "Plant manager", "focus": "Whole-plant operations", "grants": ["alerts:manage", "workorders:manage", "recommendations:decide", "assumptions:edit", "reports:export"] },
+    "production_manager": { "label": "Production manager", "focus": "Output, losses and quality", "grants": ["alerts:manage", "recommendations:decide", "reports:export"] },
+    "maintenance_engineer": { "label": "Maintenance engineer", "focus": "Equipment health and work orders", "grants": ["alerts:manage", "workorders:manage", "reports:export"] },
+    "energy_manager": { "label": "Energy manager", "focus": "Consumption, peaks and waste", "grants": ["alerts:manage", "recommendations:decide", "reports:export"] },
+    "analyst": { "label": "Operations analyst", "focus": "Read-only analysis", "grants": ["reports:export"] }
+  }
+}

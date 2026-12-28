@@ -1,0 +1,11 @@
+{
+  "comment": "Template for an OPC UA gateway. Each node maps to a Factory Pulse sensor id. The gateway client itself is not part of this repository.",
+  "endpoint": "opc.tcp://plc-line1.example:4840",
+  "samplingIntervalMs": 1000,
+  "publishAverageEverySeconds": 3600,
+  "nodes": [
+    { "nodeId": "ns=2;s=Line1.M104.Vibration.RMS", "sensor": "M-104-vib", "unit": "mm/s" },
+    { "nodeId": "ns=2;s=Line1.M104.Bearing.Temperature", "sensor": "M-104-temp", "unit": "°C" },
+    { "nodeId": "ns=2;s=Line1.M104.Motor.Current", "sensor": "M-104-cur", "unit": "A" }
+  ]
+}

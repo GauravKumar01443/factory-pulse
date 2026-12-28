@@ -4,6 +4,8 @@
 
 Manufacturing intelligence for plant, maintenance, energy and management teams, built around a live 3D model of the factory.
 
+**[Open the live demo](https://gauravkumar01443.github.io/factory-pulse/)**. It runs in the browser, with no sign-in.
+
 ![The overview: a 3D model of the plant with machine health on every station](docs/screenshots/overview.jpg)
 
 The plant runs live. Machines wear, stop, fail and get repaired as time passes. Work orders repair machines, and accepted recommendations change how the plant runs, with their effect measured before and after.

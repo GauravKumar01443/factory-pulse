@@ -75,7 +75,7 @@ export const loadDemo = async (): Promise<SavedDemo | null> => { try { const s =
 export const saveDemo = async (ds: Dataset, plant: PlantState) => { try { await tx('readwrite', (o) => o.put({ version: VERSION, ds, plant } satisfies SavedDemo, 'session')) } catch { /* storage is off: the session lasts until the page closes */ } }
 export const clearDemo = async () => { try { await tx('readwrite', (o) => o.delete('session')) } catch { /* nothing was stored */ } }
 
-export type Prefs = { role?: Role; theme?: 'light' | 'dark' | 'system'; pace?: number }
+export type Prefs = { role?: Role; pace?: number }
 const KEY = 'factory-pulse-prefs'
 export const loadPrefs = (): Prefs => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Prefs } catch { return {} } }
 export const savePrefs = (p: Prefs) => { try { localStorage.setItem(KEY, JSON.stringify({ ...loadPrefs(), ...p })) } catch { /* not remembered */ } }

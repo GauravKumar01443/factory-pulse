@@ -109,17 +109,17 @@ export function App() {
   const open = alerts.filter((x) => x.factory === scope.factory && x.status === 'open'), lines = linesIn(ix, { ...scope, line: null })
   const filters = !['assistant', 'preferences'].includes(section) && !route.startsWith('machine-'), reset = scope.line || scope.machine || scope.shift !== null
   const page = route.startsWith('machine-') ? <MachinePage key={route} id={route.slice(8).toUpperCase()} /> : { maintenance: <Maintenance />, energy: <Energy />, production: <Production />, downtime: <Downtime />, assistant: <Assistant />, reports: <ReportsArea tab="reports" />, 'business-case': <ReportsArea tab="business-case" />, simulator: <ReportsArea tab="simulator" />, alerts: <Alerts />, preferences: <Settings /> }[route] ?? <Overview />
-  const link = ({ hash, label, icon: I }: (typeof NAV)[number]) => <li key={hash}><a href={`#${hash}`} aria-current={section === hash ? 'page' : undefined} className={cx('flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium', section === hash ? 'bg-[#1e3040] text-white shadow-[inset_3px_0_0_#57a5f2]' : 'hover:bg-[#162636] hover:text-white')}><I size={17} aria-hidden />{label}</a></li>
+  const link = ({ hash, label, icon: I }: (typeof NAV)[number]) => <li key={hash}><a href={`#${hash}`} aria-current={section === hash ? 'page' : undefined} className={cx('flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium', section === hash ? 'bg-accent-wash font-semibold text-accent' : 'hover:bg-raise hover:text-ink')}><I size={17} aria-hidden />{label}</a></li>
   return (
     <div className="flex h-full">
       {menu && <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 bg-black/45 lg:hidden" style={{ background: 'rgb(0 0 0 / .45)' }} onClick={() => setMenu(false)} />}
-      <nav aria-label="Main" className={cx('z-50 flex w-58 border-r border-[#1e2e3d] shrink-0 flex-col bg-rail text-[#a9bac8] max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:transition-transform', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
-        <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-[17px] font-semibold text-white"><svg viewBox="0 0 28 28" className="size-7" aria-hidden><rect width="28" height="28" rx="5" fill="#fff" /><path d="M4 20v-7l5 3v-3l5 3V9h3v11z" fill="#15191c" /><path d="M17 15h2l1.500-4 2 8 1.500-4h2" fill="none" stroke="#257de0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg><span className="narrow">Factory Pulse</span></a>
-        <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{nav.mine.map(link)}{nav.more.length > 0 && <li className="mt-3 border-t border-[#1e2e3d] px-2.5 pt-3 pb-1 text-xs">More</li>}{nav.more.map(link)}</ul>
-        <div className="border-t border-[#1e2e3d] px-4 py-3 text-xs"><p className="font-semibold text-white">Demo data</p><p>A simulated plant that runs live. No real equipment, company or result is shown.</p></div>
+      <nav aria-label="Main" className={cx('z-50 flex w-58 border-r border-line shrink-0 flex-col bg-panel text-mute max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:transition-transform', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
+        <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-[17px] font-semibold text-ink"><svg viewBox="0 0 28 28" className="size-7" aria-hidden><rect width="28" height="28" rx="6" fill="#1b64be" /><path d="M4 20v-7l5 3v-3l5 3V9h3v11z" fill="#fff" /><path d="M17 15h2l1.500-4 2 8 1.500-4h2" fill="none" stroke="#1b64be" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg><span className="narrow">Factory Pulse</span></a>
+        <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{nav.mine.map(link)}{nav.more.length > 0 && <li className="mt-3 border-t border-line px-2.5 pt-3 pb-1 text-xs">More</li>}{nav.more.map(link)}</ul>
+        <div className="border-t border-line px-4 py-3 text-xs"><p className="font-semibold text-ink">Demo data</p><p>A simulated plant that runs live. No real equipment, company or result is shown.</p></div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="dusk z-30 flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-5">
+        <header className="z-30 bg-panel flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-5">
           <IconButton label="Open menu" className="lg:hidden" onClick={() => setMenu(true)}><Menu size={19} /></IconButton>
           <label className="relative"><span className="sr-only">Factory</span><Factory size={15} className="pointer-events-none absolute top-2.5 left-2.5 text-mute" aria-hidden /><Select className="pl-8 font-medium max-sm:max-w-40" value={scope.factory} onChange={(e) => { setScope({ factory: e.target.value }); if (route.startsWith('machine-')) go('maintenance') }}>{ds.factories.map((f) => <option key={f.id} value={f.id}>{f.short}</option>)}</Select></label>
           <DateRange />
@@ -132,7 +132,7 @@ export function App() {
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden overflow-y-auto" tabIndex={-1}>
-          {filters && <div className="dusk flex items-center gap-2 overflow-x-auto px-3 pt-3 max-sm:*:shrink-0 sm:flex-wrap sm:px-5 max-sm:[&>select]:max-w-44">
+          {filters && <div className="flex items-center gap-2 overflow-x-auto bg-sky px-3 pt-3 max-sm:*:shrink-0 sm:flex-wrap sm:px-5 max-sm:[&>select]:max-w-44">
             <Select aria-label="Production line" value={scope.line ?? ''} onChange={(e) => setScope({ line: e.target.value || null })}><option value="">All lines</option>{lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>
             <Select aria-label="Machine" value={scope.machine ?? ''} onChange={(e) => setScope({ machine: e.target.value || null })}><option value="">All machines</option>{machinesIn(ix, { ...scope, machine: null }).map((m) => <option key={m.id} value={m.id}>{m.id} {m.name}</option>)}</Select>
             <Select aria-label="Shift" value={scope.shift ?? ''} onChange={(e) => setScope({ shift: e.target.value === '' ? null : Number(e.target.value) })}><option value="">All shifts</option>{ds.meta.shifts.map((s) => <option key={s.id} value={s.id}>{s.name} {s.start} to {s.end}</option>)}</Select>

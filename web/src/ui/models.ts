@@ -5,8 +5,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 const std = (color: string, metalness: number, roughness: number, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra })
 const glow = (color: string, k: number) => std('#000000', 0, 1, { emissive: color, emissiveIntensity: k })
 export const MAT = {
-  steel: std('#c3ced9', 0.35, 0.36), shade: std('#8798a8', 0.5, 0.42), dark: std('#26333f', 0.55, 0.5), blue: std('#1f6fe0', 0.3, 0.34), orange: std('#ff7a1f', 0.25, 0.36),
-  chrome: std('#f2f6fa', 1, 0.14), glass: std('#0c1a28', 0.2, 0.08, { transparent: true, opacity: 0.86 }), wood: std('#c8955a', 0, 0.8), belt: std('#141c24', 0.2, 0.75),
+  steel: std('#dfe7ef', 0.12, 0.4), shade: std('#9fb0c1', 0.25, 0.45), dark: std('#46586b', 0.25, 0.5), blue: std('#1f6fe0', 0.3, 0.34), orange: std('#ff7a1f', 0.25, 0.36),
+  chrome: std('#f2f6fa', 1, 0.14), glass: std('#0c1a28', 0.2, 0.08, { transparent: true, opacity: 0.86 }), wood: std('#c8955a', 0, 0.8), belt: std('#56687a', 0.2, 0.75),
   screen: glow('#4fc3ff', 1.6), lamp: glow('#dcecff', 1.5), hot: glow('#ff6a1a', 2.6), green: glow('#39e08a', 1.6),
 }
 const V = (g: THREE.Object3D, m: THREE.Mesh, x: number, y: number, z: number) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m }

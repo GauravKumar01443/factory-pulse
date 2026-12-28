@@ -16,7 +16,7 @@ const stored = (): Session | null => { try { return JSON.parse(sessionStorage.ge
 function Login({ onDone, notice }: { onDone: (s: Session) => void; notice: string }) {
   const [error, setError] = useState(notice), [busy, setBusy] = useState(false)
   return (
-    <main className="dusk grid h-full place-items-center overflow-y-auto p-4"><div className="w-full max-w-sm"><div aria-hidden className="-mb-3 flex justify-center">{['Hydraulic press', 'Welding robot cell', 'CNC machining centre'].map((k) => <MachinePicture key={k} kind={k} className="size-28" />)}</div><form className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-line bg-panel p-6" onSubmit={(e) => {
+    <main className="grid bg-sky h-full place-items-center overflow-y-auto p-4"><div className="w-full max-w-sm"><div aria-hidden className="-mb-3 flex justify-center">{['Hydraulic press', 'Welding robot cell', 'CNC machining centre'].map((k) => <MachinePicture key={k} kind={k} className="size-28" />)}</div><form className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-line bg-panel p-6" onSubmit={(e) => {
       e.preventDefault()
       const f = new FormData(e.currentTarget)
       setBusy(true)

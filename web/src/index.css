@@ -1,52 +1,40 @@
 @import 'tailwindcss';
 
-/* Colour roles. Every value has a light and a dark step; components never use raw colours. */
-:root { color-scheme: light dark; }
-.dusk { color-scheme: dark; }
-/* Declared on both, so the shell resolves its own dark values inside a light page. */
-:root, .dusk {
-  --bg: light-dark(#f1f2f1, #0b1118);
-  --panel: light-dark(#ffffff, #141c25);
-  --raise: light-dark(#f4f5f4, #1c2733);
-  --line: light-dark(#e3e5e3, #253240);
-  --line-strong: light-dark(#c3c8c5, #3c4d5d);
-  --ink: light-dark(#101a24, #ecf1f5);
-  --mute: light-dark(#586470, #9fb0bf);
-  --accent: light-dark(#1b64be, #6aabf1);
-  --accent-wash: light-dark(#e6effa, #1c2c3f);
-  --solid: light-dark(#1b64be, #6fb0ff);
-  --on-solid: light-dark(#ffffff, #0b1622);
-  --good: light-dark(#0b8a1f, #2fb544);
-  --good-ink: light-dark(#006c10, #6cd07a);
-  --good-wash: light-dark(#e3f2e4, #17301b);
-  --warn: light-dark(#f0a400, #fbb315);
-  --warn-ink: light-dark(#7a4e00, #fbc551);
-  --warn-wash: light-dark(#fdf0d2, #38290a);
-  --crit: light-dark(#d42f30, #ea5455);
-  --crit-ink: light-dark(#ae1f21, #ff9595);
-  --crit-wash: light-dark(#fce6e5, #3d1a1b);
-  --info: light-dark(#257de0, #338ced);
-  --s1: light-dark(#257de0, #338ced);
-  --s2: light-dark(#f47230, #e76624);
-  --s3: light-dark(#00b894, #00a888);
-  --s4: light-dark(#f2a600, #d28e05);
-  --quiet: light-dark(#a7b1b9, #5a6b7a);
-  --rail: #0e1822;
+/* Colour roles. Components never use raw colours. */
+:root {
+  color-scheme: light;
+  --bg: #f3f7fc;
+  --panel: #ffffff;
+  --raise: #eef4fb;
+  --line: #dfe7f0;
+  --line-strong: #bccadb;
+  --ink: #101a24;
+  --mute: #586470;
+  --accent: #1b64be;
+  --accent-wash: #e6effa;
+  --solid: #1b64be;
+  --on-solid: #ffffff;
+  --good: #0b8a1f;
+  --good-ink: #006c10;
+  --good-wash: #e3f2e4;
+  --warn: #f0a400;
+  --warn-ink: #7a4e00;
+  --warn-wash: #fdf0d2;
+  --crit: #d42f30;
+  --crit-ink: #ae1f21;
+  --crit-wash: #fce6e5;
+  --info: #257de0;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --quiet: #a7b1b9;
+  --sky: #d9e8fb;
 }
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
-
-/* The control-room shell: header, page heads and the factory floor stay dark in both themes. */
-.dusk {
-  --bg: #0e1822;
-  --panel: #152330;
-  --raise: #1e3040;
-  --line: #243748;
-  --line-strong: #3a5063;
-  color: var(--ink);
-  background: var(--bg);
-}
-.band { box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+/* Page heads sit in a band of daylight that fades into the page, over a faint engineering grid. */
+.band { position: relative; isolation: isolate; }
+.band::before { content: ''; position: absolute; z-index: -1; inset: 0 -100vmax; background: linear-gradient(rgb(27 100 190 / 0.05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgb(27 100 190 / 0.05) 1px, transparent 1px) 50% 0 / 32px 32px, linear-gradient(180deg, var(--sky), var(--bg)); }
+.band:has(.twin)::before { background: radial-gradient(900px 520px at 50% 46%, #ffffff, transparent 75%), linear-gradient(180deg, var(--sky), #eaf2fc 60%, var(--bg)); }
 
 @theme inline {
   --color-*: initial;
@@ -72,7 +60,7 @@
   --color-crit-wash: var(--crit-wash);
   --color-info: var(--info);
   --color-quiet: var(--quiet);
-  --color-rail: var(--rail);
+  --color-sky: var(--sky);
   --color-white: #ffffff;
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -104,24 +92,20 @@
 @utility narrow { font-stretch: 87%; }
 
 .recharts-surface:focus-visible, .recharts-wrapper *:focus { outline: none; }
-/* Page heads: a faint engineering grid under a pool of light. */
-.band { background-image: radial-gradient(60% 120% at 85% 0%, rgb(38 110 210 / 0.22), transparent 70%), linear-gradient(rgb(120 170 220 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(120 170 220 / 0.05) 1px, transparent 1px); background-size: auto, 32px 32px, 32px 32px; }
-.band:has(.twin) { background-image: none; }
-.glass { background: rgb(13 24 35 / 0.72); border: 1px solid rgb(255 255 255 / 0.13); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.8); }
+.glass { background: rgb(255 255 255 / 0.82); border: 1px solid rgb(27 72 130 / 0.14); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 18px 40px -22px rgb(20 60 120 / 0.45); }
 .glass .glass { border: 0; }
-.twin-fade { background: linear-gradient(180deg, rgb(14 24 34 / 0.9), transparent 26%), linear-gradient(0deg, rgb(14 24 34 / 0.85), transparent 22%), linear-gradient(90deg, #0e1822, transparent 5%, transparent 95%, #0e1822); }
+.twin-fade { background: linear-gradient(180deg, rgb(217 232 251 / 0.96), rgb(217 232 251 / 0.8) 12%, transparent 30%); }
 .twin-single canvas { mask-image: radial-gradient(68% 72% at 50% 50%, #000 62%, transparent); }
-.twin:fullscreen { background: #0e1822; }
+.twin:fullscreen { background: radial-gradient(60% 55% at 50% 48%, #ffffff, transparent), linear-gradient(180deg, var(--sky), var(--bg)); }
 .twin:fullscreen .twin-stage { height: 100vh; margin: 0; }
 .tour-bar { animation: bar 9s linear both; }
 @keyframes bar { from { width: 0; } to { width: 100%; } }
 @utility wide { font-stretch: 112%; letter-spacing: -0.01em; }
-.card { box-shadow: 0 1px 2px rgb(16 26 36 / 0.05), 0 12px 28px -20px rgb(16 26 36 / 0.3); }
-.dusk .card { box-shadow: none; }
+.card { box-shadow: 0 1px 2px rgb(20 60 120 / 0.05), 0 14px 30px -20px rgb(20 60 120 / 0.35); }
 .machine .lift { transition: transform 0.18s ease-out; }
 .machine:hover .lift, .machine:focus-visible .lift { transform: translateY(-5px); }
 .machine:focus { outline: none; }
-.machine:focus-visible > polygon { stroke: #fff; stroke-width: 2.4; }
+.machine:focus-visible > polygon { stroke: var(--accent); stroke-width: 2.4; }
 @media (prefers-reduced-motion: no-preference) {
   .fade-in { animation: fade 0.16s ease-out; }
   .parts { animation: parts 2.6s linear infinite; }

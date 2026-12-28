@@ -9,8 +9,8 @@ import { Button, cx, Ring, Segmented, StateBadge, stateColor } from './kit'
 
 type Mode = 'health' | 'energy' | 'downtime'
 const PITCH = 90, LANE = 126, X0 = 112
-const COOL = ['#1d3a57', '#22507c', '#2769a6', '#2f82d0', '#57a5f2'], WARM = ['#3a2c27', '#6a3f28', '#a0542a', '#d56c2e', '#ff8f4d']
-const lamp: Record<HealthState, string> = { healthy: '#35d07f', warning: '#ffbf3c', critical: '#ff5a5a', maintenance: '#62a8ff' }
+const COOL = ['#dcebfd', '#b5d5fa', '#83b9f5', '#4b97ea', '#1f6fd2'], WARM = ['#fdeadf', '#fbd0b6', '#f8ab80', '#f48549', '#e0601c']
+const lamp: Record<HealthState, string> = { healthy: '#0b8a1f', warning: '#b87900', critical: '#d42f30', maintenance: '#257de0' }
 const path = (v: P3[]) => v.map((p) => project(p).join(',')).join(' ')
 
 export function Floor() {
@@ -27,17 +27,17 @@ export function Floor() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <section aria-label="Factory floor" className="relative overflow-hidden rounded-xl border border-line bg-[#0b141e]">
+      <section aria-label="Factory floor" className="relative overflow-hidden rounded-xl border border-line bg-panel">
         <div className="absolute inset-x-4 top-3.5 z-10 flex flex-wrap items-start justify-between gap-2"><div><h2 className="text-[15px] font-semibold">Factory floor</h2><p className="text-xs text-mute">{{ health: 'Select a machine to inspect it. A red dot means critical or stopped.', energy: 'Energy used in the selected period, MWh. Brighter means more.', downtime: 'Unplanned stops in the selected period, hours. Brighter means more.' }[mode]}</p></div><Segmented label="Colour machines by" value={mode} onChange={setMode} items={[{ id: 'health', label: 'Health' }, { id: 'energy', label: 'Energy' }, { id: 'downtime', label: 'Downtime' }]} /></div>
         <div className="overflow-x-auto pt-14 max-sm:pt-26 xl:pt-4">
           <svg viewBox={`${left} ${top} ${right - left} ${bottom - top}`} className="block w-full min-w-[720px]" role="group" aria-label="Machines on the factory floor">
-            <Box at={[0, 0, -9]} s={[W, D, 9]} t={{ top: '#13212f', left: '#0e1a26', right: '#0a141e' }} />
-            {Array.from({ length: Math.floor(W / 46) }, (_, i) => <polyline key={i} points={path([[(i + 1) * 46, 0, 0], [(i + 1) * 46, D, 0]])} stroke="#1a2b3b" strokeWidth="1" />)}
+            <Box at={[0, 0, -9]} s={[W, D, 9]} t={{ top: '#f4f8fd', left: '#cddcec', right: '#b9cbe0' }} />
+            {Array.from({ length: Math.floor(W / 46) }, (_, i) => <polyline key={i} points={path([[(i + 1) * 46, 0, 0], [(i + 1) * 46, D, 0]])} stroke="#dfe9f4" strokeWidth="1" />)}
             {lines.map((l, row) => {
               const y = row * LANE + 16, ms = ix.ds.machines.filter((m) => m.line === l.id), running = live.on && ms.some((m) => m.cycle && health.get(m.id)!.status === 'Running') && !ms.some((m) => m.cycle && health.get(m.id)!.status === 'Stopped'), makers = ms.filter((m) => m.cycle).length, end = X0 + makers * PITCH + 8, [dx, dy] = project([PITCH / 2, 0, 0]), [lx, ly] = project([10, y + 16, 1])
               return (
                 <g key={l.id}>
-                  <Face p={[[6, y - 10, 0.5], [W - 8, y - 10, 0.5], [W - 8, y + 74, 0.5], [6, y + 74, 0.5]]} fill="#182938" />
+                  <Face p={[[6, y - 10, 0.5], [W - 8, y - 10, 0.5], [W - 8, y + 74, 0.5], [6, y + 74, 0.5]]} fill="#e2edfa" />
                   {ms.map((m, i) => {
                     const h = health.get(m.id)!, on = sel.machine.id === m.id, v = value(m.id) / max, [ox, oy] = project([X0 + i * PITCH, y, 0]), [tx, ty] = project([28, 20, 66]), flagged = h.state !== 'healthy'
                     const pad = mode === 'health' ? lamp[h.state] : (mode === 'energy' ? COOL : WARM)[Math.min(4, Math.floor(v * 5))]!, quiet = mode === 'health' && !flagged
@@ -45,16 +45,16 @@ export function Floor() {
                     return (
                       <g key={m.id} transform={`translate(${ox} ${oy})`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${m.id} ${m.name}, ${HEALTH_LABEL[h.state]}, failure risk ${pct(h.risk, 0)}`} className="machine cursor-pointer" onClick={() => setPick(m.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(m.id) } }}>
                         <title>{`${m.id} ${m.name}`}</title>
-                        <polygon points={path([[-9, -7, 1], [65, -7, 1], [65, 45, 1], [-9, 45, 1]])} fill={quiet ? '#203546' : pad} fillOpacity={quiet ? 1 : mode === 'health' ? 0.32 : 0.95} stroke={on ? '#ffffff' : quiet ? '#2b4358' : pad} strokeWidth={on ? 2.4 : 1.2} className={cx(h.state === 'critical' && mode === 'health' && 'pulse')} />
+                        <polygon points={path([[-9, -7, 1], [65, -7, 1], [65, 45, 1], [-9, 45, 1]])} fill={quiet ? '#ffffff' : pad} fillOpacity={quiet ? 1 : mode === 'health' ? 0.32 : 0.95} stroke={on ? '#1b64be' : quiet ? '#bccadb' : pad} strokeWidth={on ? 2.4 : 1.2} className={cx(h.state === 'critical' && mode === 'health' && 'pulse')} />
                         <g className="lift" opacity={h.status === 'Idle' ? 0.72 : 1}><Model kind={m.kind} /></g>
-                        <g transform={`translate(${tx} ${ty})`}><rect x={-wide / 2} y="-14" width={wide} height="26" rx="13" fill={on ? '#ffffff' : '#0b141e'} fillOpacity={on ? 1 : 0.88} stroke={mode !== 'health' ? pad : flagged ? lamp[h.state] : '#2b4358'} strokeWidth="1.2" /><circle cx={-wide / 2 + 13} cy="-1" r="4.5" fill={mode !== 'health' ? pad : h.status === 'Stopped' ? lamp.critical : h.status === 'Idle' ? '#6d7f8e' : lamp[h.state]} /><text textAnchor="middle" x="6" y="4.500" fontSize="16" fontWeight="650" fill={on ? '#0b141e' : '#e8eef3'} className="num">{m.id.slice(2)}{text && <tspan fontWeight="500" dx="5" fill={on ? '#0b141e' : flagged && mode === 'health' ? lamp[h.state] : '#b8c6d2'}>{text}</tspan>}</text></g>
+                        <g transform={`translate(${tx} ${ty})`}><rect x={-wide / 2} y="-14" width={wide} height="26" rx="13" fill={on ? '#1b64be' : '#ffffff'} fillOpacity={on ? 1 : 0.95} stroke={mode !== 'health' ? pad : flagged ? lamp[h.state] : '#bccadb'} strokeWidth="1.2" /><circle cx={-wide / 2 + 13} cy="-1" r="4.5" fill={mode !== 'health' ? pad : h.status === 'Stopped' ? lamp.critical : h.status === 'Idle' ? '#6d7f8e' : lamp[h.state]} /><text textAnchor="middle" x="6" y="4.500" fontSize="16" fontWeight="650" fill={on ? '#ffffff' : '#101a24'} className="num">{m.id.slice(2)}{text && <tspan fontWeight="500" dx="5" fill={on ? '#ffffff' : flagged && mode === 'health' ? lamp[h.state] : '#586470'}>{text}</tspan>}</text></g>
                       </g>
                     )
                   })}
-                  <Box at={[X0 - 18, y + 53, 1]} s={[end - X0 + 18, 14, 5]} t={{ top: '#3a4d5e', left: '#263644', right: '#1c2935' }} />
+                  <Box at={[X0 - 18, y + 53, 1]} s={[end - X0 + 18, 14, 5]} t={{ top: '#8fa2b5', left: '#71869b', right: '#5d7287' }} />
                   <g className={running ? 'parts' : undefined} style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties}>{Array.from({ length: makers * 2 - 1 }, (_, i) => <g key={i} transform={`translate(${project([X0 - 12 + (i * PITCH) / 2, y + 56, 6]).join(' ')})`}><Box at={[0, 0, 0]} s={[10, 8, 6]} t={{ top: '#ffcf8f', left: '#e79a4a', right: '#b8712c' }} /></g>)}</g>
                   {Array.from({ length: 4 }, (_, i) => <Box key={i} at={[X0 + ms.length * PITCH + 2 + (i % 2) * 17, y + 26 + Math.floor(i / 2) * 17, 1]} s={[15, 15, 9 + ((i * 7 + row * 5) % 3) * 8]} t={{ top: '#f0cf9f', left: '#d3a56b', right: '#a67a45' }} />)}
-                  <g transform={`matrix(0.88 0.4 -0.88 0.4 ${lx} ${ly})`} fill="#e8eef3"><text y="16" fontSize="26" fontWeight="700">{l.name.replace(/^(Line \d) .*/, '$1')}</text><text y="38" fontSize="18" fontWeight="600" fill="#6fb0ff" className="num">{pct(oee.get(l.id), 0)} OEE</text></g>
+                  <g transform={`matrix(0.88 0.4 -0.88 0.4 ${lx} ${ly})`} fill="#101a24"><text y="16" fontSize="26" fontWeight="700">{l.name.replace(/^(Line \d) .*/, '$1')}</text><text y="38" fontSize="18" fontWeight="600" fill="#1b64be" className="num">{pct(oee.get(l.id), 0)} OEE</text></g>
                 </g>
               )
             })}

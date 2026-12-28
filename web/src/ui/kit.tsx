@@ -118,8 +118,8 @@ export const PageHead = ({ title, lead, actions }: { title: string; lead?: React
 )
 export const Note = ({ children }: { children: ReactNode }) => <p className="flex gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" aria-hidden /><span>{children}</span></p>
 
-/** Full-width dark head of a page. Holds its title and headline figures. */
-export const Band = ({ children }: { children: ReactNode }) => <div className="band dusk -mt-4 flex flex-col gap-5 pt-4 pb-6">{children}</div>
+/** Full-width head of a page. Holds its title and headline figures. */
+export const Band = ({ children }: { children: ReactNode }) => <div className="band -mt-4 flex flex-col gap-5 pt-4 pb-6">{children}</div>
 export function Ring({ value, color, size, label, children, width = 9 }: { value: number; color: string; size: number; label: string; children?: ReactNode; width?: number }) {
   const r = (100 - width) / 2, c = 2 * Math.PI * r
   return (

@@ -24,7 +24,6 @@ type Store = {
   toasts: Toast[]; toast: (text: string, tone?: Toast['tone']) => void
   route: string; go: (hash: string) => void
   draft: Partial<NewOrder> | null; startOrder: (d: Partial<NewOrder> | null) => void
-  theme: 'light' | 'dark' | 'system'; setTheme: (t: 'light' | 'dark' | 'system') => void
 }
 const Ctx = createContext<Store | null>(null)
 export const useStore = () => {
@@ -41,7 +40,6 @@ export function StoreProvider({ first, plantState, session, onSignOut, children 
   const [scope, setScopeState] = useState<Scope>({ factory: ds.factories[0]!.id, line: null, machine: null, shift: null, from: Math.max(0, ds.meta.days - 30), to: ds.meta.days - 1 })
   const [role, setRoleState] = useState<Role>(session?.user.role ?? loadPrefs().role ?? 'plant_manager')
   const [toasts, setToasts] = useState<Toast[]>([]), [route, setRoute] = useState(readRoute), [draft, startOrder] = useState<Partial<NewOrder> | null>(null)
-  const [theme, setThemeState] = useState<Store['theme']>(loadPrefs().theme ?? 'system')
   const [on, setOn] = useState(!API), [pace, setPaceState] = useState(loadPrefs().pace ?? 4), saveAt = useRef(0), heard = useRef(0)
   const ix = useMemo(() => buildIndex(ds), [ds])
   const a = useMemo(() => Object.fromEntries(Object.entries(ds.assumptions).map(([k, v]) => [k, v.value])) as Assumptions, [ds.assumptions])
@@ -100,10 +98,6 @@ export function StoreProvider({ first, plantState, session, onSignOut, children 
     addEventListener('hashchange', move); document.addEventListener('visibilitychange', leave)
     return () => { removeEventListener('hashchange', move); document.removeEventListener('visibilitychange', leave) }
   }, [])
-  useEffect(() => {
-    if (theme !== 'system') document.documentElement.dataset.theme = theme
-    else if (loadPrefs().theme === 'system') delete document.documentElement.dataset.theme
-  }, [theme])
 
   useEffect(() => { site.current = scope.factory }, [scope.factory])
 
@@ -125,8 +119,7 @@ export function StoreProvider({ first, plantState, session, onSignOut, children 
   const alertRow = (id: string, next: Alert) => ({ ...now.current, alerts: now.current.alerts.map((x) => (x.id === id ? next : x)) })
 
   const store: Store = {
-    ix, ds, scope, setScope, a, user, route, go, toasts, toast, alerts: ds.alerts, orders: ds.workOrders, draft, startOrder, theme, signOut: onSignOut,
-    setTheme: (t) => { setThemeState(t); savePrefs({ theme: t }) },
+    ix, ds, scope, setScope, a, user, route, go, toasts, toast, alerts: ds.alerts, orders: ds.workOrders, draft, startOrder, signOut: onSignOut,
     can: (p) => ROLES[user.role].grants.includes(p),
     setRole: (r) => { setRoleState(r); savePrefs({ role: r }) },
     live: { on, pace, setOn, setPace: (s) => { setPaceState(s); savePrefs({ pace: s }) }, restart: async () => { setOn(false); await clearDemo(); location.reload() } },

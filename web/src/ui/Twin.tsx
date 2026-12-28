@@ -4,7 +4,7 @@ import { bottleneck, byMachine, kpis, linesIn, losses, machinesIn } from '../lib
 import { hours, kwh, num, pct, sek, stamp } from '../lib/format'
 import { machineHealth } from '../lib/health'
 import { failureCost, recommendations } from '../lib/recommend'
-import type { Machine } from '../lib/types'
+import type { Machine, Role } from '../lib/types'
 import { LINE_COLORS } from './charts'
 import { ROLE_VIEW } from '../lib/kpiSpecs'
 import { useStore } from '../store'
@@ -14,6 +14,8 @@ import { Button, cx, IconButton, Ring, Segmented, StateBadge, stateColor } from 
 import { LiveStrip } from './LiveStrip'
 import type { TwinData, TwinMachine, TwinScene } from './twinScene'
 
+/** The app always opens on machine health. Only switching role during the visit brings up that role's own view. */
+let lastRole: Role | null = null
 /** The same colour the line has in every chart. */
 const lineColor = (id: string) => getComputedStyle(document.documentElement).getPropertyValue(LINE_COLORS[id]!.slice(4, -1)).trim()
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -38,7 +40,7 @@ type Step = { title: string; text: string; machine?: string; mode?: TwinData['mo
 
 export function Twin({ head }: { head: ReactNode }) {
   const { ix, ds, scope, a, go, startOrder, can, live, user } = useStore(), first = ROLE_VIEW[user.role].mode
-  const [mode, setMode] = useState<TwinData['mode']>(first), [pick, setPick] = useState<string | null>(null), [hover, setHover] = useState<string | null>(null), [step, setStep] = useState(-1), [auto, setAuto] = useState(true)
+  const [mode, setMode] = useState<TwinData['mode']>(() => (lastRole && lastRole !== user.role ? first : 'health')), [pick, setPick] = useState<string | null>(null), [hover, setHover] = useState<string | null>(null), [step, setStep] = useState(-1), [auto, setAuto] = useState(true)
   const box = useRef<HTMLDivElement>(null), tags = useRef(new Map<string, HTMLElement>())
   const { canvas, scene, failed } = useScene((el, S) => new S(el, { motion: !calm(), onPick: (id) => setPick(id), onHover: setHover, onLabels: (all) => { for (const l of all) { const t = tags.current.get(l.id); if (t) { t.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; t.style.zIndex = String(1000 - Math.round(l.far * 4)); t.style.opacity = l.far < 24 && t.getAttribute('aria-pressed') === 'true' ? '0' : '' } } } }))
   const plant = { factory: scope.factory, line: scope.line, machine: null }
@@ -71,9 +73,12 @@ export function Twin({ head }: { head: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step < 0, scope.factory])
   const touring = step >= 0 && steps.length > 0, now = steps[Math.min(step, steps.length - 1)]
-  const end = () => { setStep(-1); setMode(first); if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined) }
+  const end = () => { setStep(-1); setMode('health'); if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined) }
 
-  useEffect(() => { setMode(first); setPick(null); scene?.goTo('home') }, [user.role])
+  useEffect(() => {
+    if (lastRole && lastRole !== user.role) { setMode(first); setPick(null); scene?.goTo('home') }
+    lastRole = user.role
+  }, [user.role])
   useEffect(() => { scene?.setData(data) }, [scene, data])
   useEffect(() => { if (!scene || !canvas.current) return; scene.clearRight = canvas.current.clientWidth > 1000 ? 0.24 : 0; scene.resize(canvas.current.clientWidth, canvas.current.clientHeight); scene.goTo('home') }, [scene, data.key])
   useEffect(() => { scene?.select(touring ? now?.machine ?? null : pick) }, [scene, pick, touring, now])

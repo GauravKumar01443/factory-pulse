@@ -1,10 +1,11 @@
-import { Bell, Bot, ChevronDown, Factory, FileText, Gauge, LayoutDashboard, LogOut, Menu, Pause, Play, Search, Settings2, TimerOff, Wrench, X, Zap } from 'lucide-react'
+import { Bell, Bot, Calculator, ChevronDown, Factory, FileText, Gauge, LayoutDashboard, LogOut, Menu, Pause, Play, Search, Settings2, SlidersHorizontal, TimerOff, Wrench, X, Zap } from 'lucide-react'
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import { API } from './lib/api'
 import { dayDate, linesIn, machinesIn } from './lib/analytics'
 import { fmtDayLong, plantDate, plural } from './lib/format'
+import { ROLE_VIEW } from './lib/kpiSpecs'
 import { periodLabel } from './lib/recommend'
-import type { Role } from './lib/types'
+import type { Permission, Role } from './lib/types'
 import { Alerts } from './pages/Alerts'
 import { Assistant } from './pages/Assistant'
 import { Downtime } from './pages/Downtime'
@@ -23,6 +24,14 @@ const NAV = [
   { hash: 'overview', label: 'Overview', icon: LayoutDashboard }, { hash: 'maintenance', label: 'Predictive maintenance', icon: Wrench }, { hash: 'energy', label: 'Energy intelligence', icon: Zap }, { hash: 'production', label: 'Production analytics', icon: Gauge },
   { hash: 'downtime', label: 'Downtime analysis', icon: TimerOff }, { hash: 'assistant', label: 'AI assistant', icon: Bot }, { hash: 'reports', label: 'Reports', icon: FileText }, { hash: 'preferences', label: 'Settings', icon: Settings2 },
 ]
+/** Pages that only some roles have in their menu. Everyone else reaches them through Reports, the bell or search. */
+const EXTRA = [{ hash: 'business-case', label: 'Financial impact', icon: Calculator }, { hash: 'simulator', label: 'Scenario simulator', icon: SlidersHorizontal }, { hash: 'alerts', label: 'Alerts', icon: Bell }]
+const menuFor = (role: Role) => {
+  const pages = ROLE_VIEW[role].pages, mine = pages.map((h) => [...NAV, ...EXTRA].find((n) => n.hash === h)!)
+  return pages.length ? { mine: [NAV[0]!, ...mine], more: NAV.slice(1).filter((n) => !pages.includes(n.hash)) } : { mine: NAV, more: [] }
+}
+const CANNOT: Record<Permission, string> = { 'workorders:manage': 'create work orders', 'alerts:manage': 'handle alerts', 'recommendations:decide': 'decide on recommendations', 'assumptions:edit': 'change financial assumptions', 'reports:export': 'export reports' }
+const limits = (role: Role) => { const no = (Object.keys(CANNOT) as Permission[]).filter((p) => !ROLES[role].grants.includes(p)); return no.length ? `Cannot ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(no.map((p) => CANNOT[p]))}.` : 'Can change everything.' }
 const sectionOf = (r: string) => (r.startsWith('machine-') ? 'maintenance' : r === 'business-case' || r === 'simulator' ? 'reports' : r)
 
 /** A button with a panel under it that closes on outside click or Escape. */
@@ -94,18 +103,19 @@ function DateRange() {
 }
 
 export function App() {
-  const { ds, ix, scope, setScope, user, setRole, signOut, alerts, route, go, toasts } = useStore()
-  const [menu, setMenu] = useState(false), section = sectionOf(route)
+  const { ds, ix, scope, setScope, user, setRole, signOut, alerts, route, go, toasts, toast } = useStore()
+  const [menu, setMenu] = useState(false), nav = menuFor(user.role), section = nav.mine.some((n) => n.hash === route) ? route : sectionOf(route)
   useEffect(() => setMenu(false), [route])
   const open = alerts.filter((x) => x.factory === scope.factory && x.status === 'open'), lines = linesIn(ix, { ...scope, line: null })
   const filters = !['assistant', 'preferences'].includes(section) && !route.startsWith('machine-'), reset = scope.line || scope.machine || scope.shift !== null
   const page = route.startsWith('machine-') ? <MachinePage key={route} id={route.slice(8).toUpperCase()} /> : { maintenance: <Maintenance />, energy: <Energy />, production: <Production />, downtime: <Downtime />, assistant: <Assistant />, reports: <ReportsArea tab="reports" />, 'business-case': <ReportsArea tab="business-case" />, simulator: <ReportsArea tab="simulator" />, alerts: <Alerts />, preferences: <Settings /> }[route] ?? <Overview />
+  const link = ({ hash, label, icon: I }: (typeof NAV)[number]) => <li key={hash}><a href={`#${hash}`} aria-current={section === hash ? 'page' : undefined} className={cx('flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium', section === hash ? 'bg-[#1e3040] text-white shadow-[inset_3px_0_0_#57a5f2]' : 'hover:bg-[#162636] hover:text-white')}><I size={17} aria-hidden />{label}</a></li>
   return (
     <div className="flex h-full">
       {menu && <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 bg-black/45 lg:hidden" style={{ background: 'rgb(0 0 0 / .45)' }} onClick={() => setMenu(false)} />}
       <nav aria-label="Main" className={cx('z-50 flex w-58 border-r border-[#1e2e3d] shrink-0 flex-col bg-rail text-[#a9bac8] max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:transition-transform', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
         <a href="#overview" className="flex h-14 items-center gap-2.5 px-4 text-[17px] font-semibold text-white"><svg viewBox="0 0 28 28" className="size-7" aria-hidden><rect width="28" height="28" rx="5" fill="#fff" /><path d="M4 20v-7l5 3v-3l5 3V9h3v11z" fill="#15191c" /><path d="M17 15h2l1.500-4 2 8 1.500-4h2" fill="none" stroke="#257de0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg><span className="narrow">Factory Pulse</span></a>
-        <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{NAV.map(({ hash, label, icon: I }) => <li key={hash}><a href={`#${hash}`} aria-current={section === hash ? 'page' : undefined} className={cx('flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium', section === hash ? 'bg-[#1e3040] text-white shadow-[inset_3px_0_0_#57a5f2]' : 'hover:bg-[#162636] hover:text-white')}><I size={17} aria-hidden />{label}</a></li>)}</ul>
+        <ul className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">{nav.mine.map(link)}{nav.more.length > 0 && <li className="mt-3 border-t border-[#1e2e3d] px-2.5 pt-3 pb-1 text-xs">More</li>}{nav.more.map(link)}</ul>
         <div className="border-t border-[#1e2e3d] px-4 py-3 text-xs"><p className="font-semibold text-white">Demo data</p><p>A simulated plant that runs live. No real equipment, company or result is shown.</p></div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -118,7 +128,7 @@ export function App() {
             {window.claude && createElement('claude-share')}
             <PlantClock />
             <Pop wide label={`Notifications, ${open.length} open`} className="relative grid size-9 place-items-center rounded-md hover:bg-raise" button={<><Bell size={18} />{open.length > 0 && <span className="num absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#c22728] px-1 text-[11px] font-semibold text-white">{open.length}</span>}</>}>{(close) => <div><div className="mb-2 flex items-center justify-between"><p className="font-semibold">Open alerts</p><Button small kind="plain" onClick={() => { go('alerts'); close() }}>All alerts</Button></div>{open.length ? <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">{open.slice(0, 6).map((x) => <AlertRow key={x.id} alert={x} compact />)}</ul> : <p className="py-3 text-mute">Nothing new. Acknowledged alerts are on the alerts page.</p>}</div>}</Pop>
-            <Pop label={`Account, ${user.name}`} className="flex h-9 items-center gap-2 rounded-md px-1.5 text-left hover:bg-raise" button={<><span className="grid size-7 place-items-center rounded-full bg-solid text-xs font-semibold text-on-solid">{user.name.split(' ').map((n) => n[0]).join('')}</span><span className="hidden leading-4 xl:block"><span className="block font-medium">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></span><ChevronDown size={14} className="hidden xl:block" /></>}>{(close) => <div className="flex flex-col gap-2"><p><span className="font-semibold">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></p>{signOut ? <Button onClick={signOut}><LogOut size={15} />Sign out</Button> : <><p className="border-t border-line pt-2 text-xs text-mute">View the demo as another role</p><ul>{(Object.keys(ROLES) as Role[]).map((r) => <li key={r}><button type="button" aria-pressed={r === user.role} onClick={() => { setRole(r); go('overview'); close() }} className={cx('w-full rounded-md px-2.5 py-1.5 text-left hover:bg-raise', r === user.role && 'bg-raise font-semibold')}>{ROLES[r].label}<span className="block text-xs font-normal text-mute">{ROLES[r].focus}</span></button></li>)}</ul></>}</div>}</Pop>
+            <Pop label={`Account, ${user.name}`} className="flex h-9 items-center gap-2 rounded-md px-1.5 text-left hover:bg-raise" button={<><span className="grid size-7 place-items-center rounded-full bg-solid text-xs font-semibold text-on-solid">{user.name.split(' ').map((n) => n[0]).join('')}</span><span className="hidden leading-4 whitespace-nowrap lg:block"><span className="block font-medium">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></span><ChevronDown size={14} /></>}>{(close) => <div className="flex flex-col gap-2"><p><span className="font-semibold">{user.name}</span><span className="block text-xs text-mute">{ROLES[user.role].label}</span></p>{signOut ? <Button onClick={signOut}><LogOut size={15} />Sign out</Button> : <><p className="border-t border-line pt-2 text-xs text-mute">See the plant as another role. The start page, menu and what you may change follow the role.</p><ul>{(Object.keys(ROLES) as Role[]).map((r) => <li key={r}><button type="button" aria-pressed={r === user.role} onClick={() => { setRole(r); go('overview'); document.querySelector('main')?.scrollTo(0, 0); toast(`Now viewing as ${ROLES[r].label.toLowerCase()}. ${limits(r)}`); close() }} className={cx('w-full rounded-md px-2.5 py-1.5 text-left hover:bg-raise', r === user.role && 'bg-raise font-semibold')}>{ROLES[r].label}<span className="block text-xs font-normal text-mute">{ROLES[r].focus}</span></button></li>)}</ul></>}</div>}</Pop>
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden overflow-y-auto" tabIndex={-1}>

@@ -21,7 +21,7 @@ The plant runs live. Machines wear, stop, fail and get repaired as time passes. 
 - **Downtime:** Pareto of losses, root causes and an event timeline.
 - **Assistant:** answers plant questions from the same calculations as the pages, with its evidence.
 - **Reports, simulator and business case:** PDF and CSV exports, what-if scenarios and return on investment with editable assumptions.
-- **Roles:** seven demo users. The server checks every change against their permissions and writes it to an audit log.
+- **Roles:** seven demo users, each with their own headline, 3D view, menu order and first figures. Switch from the account menu, top right. The server checks every change against their permissions and writes it to an audit log.
 
 | | |
 |---|---|

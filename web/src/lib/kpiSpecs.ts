@@ -25,13 +25,14 @@ export const change = (s: KpiSpec, now: Kpis, was: Kpis | null) => {
 }
 
 export type Block = 'insights' | 'oee' | 'output' | 'energy' | 'downtime' | 'health' | 'alerts' | 'money'
-/** What each role sees first. Everyone can reach everything; only the order and emphasis differ. */
-export const ROLE_VIEW: Record<Role, { kpis: KpiId[]; blocks: Block[] }> = {
-  plant_manager: { kpis: ['oee', 'output', 'availability', 'unplanned', 'defects', 'efficiency', 'energy', 'energyCost', 'maintenance', 'carbon'], blocks: ['insights', 'oee', 'output', 'downtime', 'energy', 'health', 'alerts'] },
-  production_manager: { kpis: ['output', 'oee', 'efficiency', 'defects', 'unplanned', 'availability', 'energy', 'energyCost', 'maintenance', 'carbon'], blocks: ['insights', 'output', 'oee', 'downtime', 'alerts', 'health', 'energy'] },
-  maintenance_engineer: { kpis: ['availability', 'unplanned', 'maintenance', 'oee', 'output', 'efficiency', 'defects', 'energy', 'energyCost', 'carbon'], blocks: ['health', 'alerts', 'downtime', 'insights', 'oee', 'output', 'energy'] },
-  energy_manager: { kpis: ['energy', 'energyCost', 'carbon', 'output', 'oee', 'availability', 'efficiency', 'unplanned', 'maintenance', 'defects'], blocks: ['energy', 'insights', 'output', 'alerts', 'oee', 'downtime', 'health'] },
-  analyst: { kpis: ['oee', 'availability', 'efficiency', 'defects', 'output', 'unplanned', 'energy', 'energyCost', 'maintenance', 'carbon'], blocks: ['oee', 'output', 'downtime', 'energy', 'insights', 'health', 'alerts'] },
-  manufacturing_director: { kpis: ['oee', 'output', 'energyCost', 'maintenance', 'unplanned', 'defects', 'availability', 'efficiency', 'energy', 'carbon'], blocks: ['money', 'insights', 'oee', 'output', 'downtime', 'energy', 'alerts', 'health'] },
-  executive: { kpis: ['output', 'oee', 'energyCost', 'maintenance', 'carbon', 'unplanned', 'defects', 'availability', 'efficiency', 'energy'], blocks: ['money', 'insights', 'output', 'oee', 'energy', 'downtime', 'alerts', 'health'] },
+type RoleView = { kpis: KpiId[]; blocks: Block[]; /** Shown straight under the plant. */ top: Block[]; /** What the 3D plant shows first. */ mode: 'health' | 'energy' | 'downtime'; /** Pages listed first in the menu; empty keeps the standard order. */ pages: string[] }
+/** What each role sees first. Everyone can reach every page; what they may change is set by permissions. */
+export const ROLE_VIEW: Record<Role, RoleView> = {
+  plant_manager: { kpis: ['oee', 'output', 'availability', 'unplanned', 'defects', 'efficiency', 'energy', 'energyCost', 'maintenance', 'carbon'], top: [], blocks: ['insights', 'oee', 'output', 'downtime', 'energy', 'health', 'alerts'], mode: 'health', pages: [] },
+  production_manager: { kpis: ['output', 'oee', 'efficiency', 'defects', 'unplanned', 'availability', 'energy', 'energyCost', 'maintenance', 'carbon'], top: ['output', 'downtime'], blocks: ['insights', 'oee', 'alerts', 'health', 'energy'], mode: 'downtime', pages: ['production', 'downtime', 'reports'] },
+  maintenance_engineer: { kpis: ['availability', 'unplanned', 'maintenance', 'oee', 'output', 'efficiency', 'defects', 'energy', 'energyCost', 'carbon'], top: ['health', 'alerts'], blocks: ['downtime', 'insights', 'oee', 'output', 'energy'], mode: 'health', pages: ['maintenance', 'downtime', 'alerts'] },
+  energy_manager: { kpis: ['energy', 'energyCost', 'carbon', 'output', 'oee', 'availability', 'efficiency', 'unplanned', 'maintenance', 'defects'], top: ['energy', 'alerts'], blocks: ['insights', 'output', 'oee', 'downtime', 'health'], mode: 'energy', pages: ['energy', 'reports'] },
+  analyst: { kpis: ['oee', 'availability', 'efficiency', 'defects', 'output', 'unplanned', 'energy', 'energyCost', 'maintenance', 'carbon'], top: [], blocks: ['oee', 'output', 'downtime', 'energy', 'insights', 'health', 'alerts'], mode: 'downtime', pages: ['production', 'downtime', 'energy', 'assistant'] },
+  manufacturing_director: { kpis: ['oee', 'output', 'energyCost', 'maintenance', 'unplanned', 'defects', 'availability', 'efficiency', 'energy', 'carbon'], top: ['money'], blocks: ['insights', 'oee', 'output', 'downtime', 'energy', 'alerts', 'health'], mode: 'downtime', pages: ['production', 'business-case', 'reports'] },
+  executive: { kpis: ['output', 'oee', 'energyCost', 'maintenance', 'carbon', 'unplanned', 'defects', 'availability', 'efficiency', 'energy'], top: ['money'], blocks: ['insights', 'output', 'oee', 'energy', 'downtime', 'alerts', 'health'], mode: 'downtime', pages: ['business-case', 'simulator', 'reports'] },
 }

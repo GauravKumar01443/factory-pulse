@@ -23,8 +23,17 @@ export function Overview() {
   const open = alerts.filter((x) => x.factory === scope.factory && x.status !== 'resolved' && (!scope.line || x.line === scope.line) && (!scope.machine || x.machine === scope.machine)).sort((x, y) => Number(y.severity === 'critical') - Number(x.severity === 'critical') || y.at.localeCompare(x.at))
   const plant = ix.ds.factories.find((f) => f.id === scope.factory)!
   const dOee = k.oee !== null && was?.oee ? k.oee - was.oee : null
-  const title = k.oee === null ? `${plant.short}: no scheduled production in this selection` : `${plant.short} is at ${pct(k.oee)} OEE${dOee !== null && Math.abs(dOee) >= 0.001 ? `, ${dOee < 0 ? 'down' : 'up'} ${num(Math.abs(dOee) * 100, 1)} points` : ''}`
-  const lead = `${periodLabel(ix, scope)}${m.p ? `, compared with ${periodLabel(ix, m.p)}` : ''}. ${crit.length ? `${crit.map((h) => h.machine.id).join(', ')} ${crit.length === 1 ? 'is' : 'are'} at critical risk. ` : ''}Showing the ${ROLES[user.role].label.toLowerCase()} view.`
+  const idle = `${plant.short}: no scheduled production in this selection`, standard = k.oee === null ? idle : `${plant.short} is at ${pct(k.oee)} OEE${dOee !== null && Math.abs(dOee) >= 0.001 ? `, ${dOee < 0 ? 'down' : 'up'} ${num(Math.abs(dOee) * 100, 1)} points` : ''}`
+  /** The headline answers the first question of whoever is looking. */
+  const title = {
+    plant_manager: standard, analyst: standard,
+    executive: `Unplanned stops cost ${plant.short} ${sek(m.fin.downtime)}`,
+    manufacturing_director: k.oee === null ? idle : `${pct(k.oee)} OEE, and ${sek(m.fin.downtime)} lost to unplanned stops`,
+    production_manager: k.target ? `${num(k.output)} good units, ${pct(k.attainment, 0)} of target` : idle,
+    maintenance_engineer: crit.length ? `${plural(crit.length, 'machine')} at critical risk: ${crit.map((h) => h.machine.id).join(', ')}` : 'No machine is at critical risk',
+    energy_manager: `${kwh(k.energyKwh)} used, at a cost of ${sek(k.energyCostSek)}`,
+  }[user.role]
+  const lead = `${periodLabel(ix, scope)}${m.p ? `, compared with ${periodLabel(ix, m.p)}` : ''}. ${crit.length && user.role !== 'maintenance_engineer' ? `${crit.map((h) => h.machine.id).join(', ')} ${crit.length === 1 ? 'is' : 'are'} at critical risk. ` : ''}${ROLES[user.role].label} view: ${ROLES[user.role].focus.toLowerCase()}.`
   const wide = days.map((d) => ({ ...d, oeeP: d.oee === null ? null : d.oee * 100, aP: d.availability === null ? null : d.availability * 100, pP: d.performance === null ? null : d.performance * 100, planned: d.plannedMinutes / 60, unplanned: d.unplannedMinutes / 60, out: d.target ? d.output : null, tgt: d.target || null }))
 
   const perLine = useMemo(() => (scope.machine ? [] : m.lines).map((l) => ({ id: l.line.id, name: l.line.name, v: trend(ix, { ...scope, line: l.line.id }, a) })).concat(scope.machine ? [{ id: ix.machine.get(scope.machine)!.line, name: scope.machine, v: days }] : []), [ix, scope, a, m, days])
@@ -53,9 +62,12 @@ export function Overview() {
   const part = (label: string, v: number | null, color: string) => <div><div className="flex justify-between text-xs"><span className="text-mute">{label}</span><span className="num font-semibold">{pct(v)}</span></div><div className="mt-1"><Meter value={v ?? 0} color={color} label={`${label} ${pct(v)}`} /></div></div>
   const spec = (id: KpiId) => KPIS.find((x) => x.id === id)!, oeeChange = change(spec('oee'), k, was), rest = view.kpis.filter((id) => !['oee', 'availability', 'efficiency', 'output'].includes(id)), out = change(spec('output'), k, was)
 
+  const row = (ids: Block[]) => ids.length > 0 && <div className="grid gap-4 lg:grid-cols-2">{ids.map((b) => <div key={b} id={b === 'insights' ? 'actions' : undefined} className={cx('grid scroll-mt-4', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>
+
   return (
     <div className="page flex flex-col gap-4">
       <Band><Twin head={<PageHead title={title} lead={lead} />} /></Band>
+      {row(view.top)}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
         <section aria-label="OEE" className="card flex flex-col rounded-lg border border-line bg-panel p-5">
           <div className="flex items-baseline justify-between gap-3"><h2 className="text-base font-semibold" title={spec('oee').definition}>Equipment effectiveness</h2><Delta value={oeeChange.value} text={oeeChange.text} good="up" /></div>
@@ -75,7 +87,7 @@ export function Overview() {
         </div>
       </div>
       <Measures quiet />
-      <div className="grid gap-4 lg:grid-cols-2">{view.blocks.map((b) => <div key={b} id={b === 'insights' ? 'actions' : undefined} className={cx('grid scroll-mt-4', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>
+      {row(view.blocks)}
       <p className="text-xs text-mute">Hover over a figure for its definition. All definitions are listed in Settings.</p>
     </div>
   )

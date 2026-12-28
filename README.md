@@ -1,12 +1,36 @@
 # Factory Pulse
 
-Manufacturing intelligence for plant, maintenance, energy and management teams. It covers predictive maintenance, energy, production, downtime, an operations assistant, reports and a scenario simulator, all calculated from one dataset.
+[![ci](https://github.com/GauravKumar01443/factory-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/GauravKumar01443/factory-pulse/actions/workflows/ci.yml)
+
+Manufacturing intelligence for plant, maintenance, energy and management teams, built around a live 3D model of the factory.
+
+![The overview: a 3D model of the plant with machine health on every station](docs/screenshots/overview.jpg)
 
 The plant runs live. Machines wear, stop, fail and get repaired as time passes. Work orders repair machines, and accepted recommendations change how the plant runs, with their effect measured before and after.
 
-**All data is simulated.** The plants, people, prices and failures are fictional. The failure model is trained and tested on simulated machines, so its scores say nothing about real equipment.
+> **All data is simulated.** The plants, people, prices and failures are fictional. The failure model is trained and tested on simulated machines, so its scores say nothing about real equipment.
 
-The overview is a live 3D model of the plant (three.js) with a guided tour. Browsers without WebGL get a drawn floor plan with the same functions.
+## What it does
+
+- **Overview:** the 3D plant, with health, energy and downtime shown on the machines, and a guided tour. Browsers without WebGL get a drawn floor plan with the same functions.
+- **Predictive maintenance:** failure risk within 120 operating hours, remaining life, the readings behind each score, and work orders.
+- **Energy:** load, cost and carbon, plus savings such as standby load and compressed-air leaks.
+- **Production:** OEE split into availability, performance and quality, bottlenecks and shift comparison.
+- **Downtime:** Pareto of losses, root causes and an event timeline.
+- **Assistant:** answers plant questions from the same calculations as the pages, with its evidence.
+- **Reports, simulator and business case:** PDF and CSV exports, what-if scenarios and return on investment with editable assumptions.
+- **Roles:** seven demo users. The server checks every change against their permissions and writes it to an audit log.
+
+| | |
+|---|---|
+| ![Machine page](docs/screenshots/machine-m-104.jpg) | ![Predictive maintenance](docs/screenshots/maintenance.jpg) |
+| ![Energy](docs/screenshots/energy.jpg) | ![Downtime](docs/screenshots/downtime.jpg) |
+
+## Built with
+
+- **Web:** React 19, TypeScript, Vite, Tailwind CSS 4, three.js, Recharts
+- **API:** Python 3.13, FastAPI, SQLAlchemy, PostgreSQL 16 or SQLite, MQTT
+- **Model:** scikit-learn logistic and ridge regression, trained offline
 
 ## Run it
 

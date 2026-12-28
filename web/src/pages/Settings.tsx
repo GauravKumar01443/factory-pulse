@@ -12,7 +12,7 @@ export function Settings() {
   const [log, setLog] = useState<AuditRow[] | null>(null), seesLog = !!API && can('assumptions:edit')
   useEffect(() => { if (seesLog) void remote.audit().then(setLog, () => setLog([])) }, [seesLog, ds])
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Settings" />
       </Band>

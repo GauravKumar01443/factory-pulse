@@ -24,7 +24,7 @@ export function Energy() {
   const D = ({ x, y }: { x: number; y?: number }) => { const v = rel(x, y); return <Delta value={v} text={v === null ? '' : signed(v, (n) => pct(n))} good="down" /> }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Energy intelligence" lead={`${kwh(k.energyKwh)} used ${periodPhrase(ix, scope)}, ${pct(k.idleKwh / k.energyKwh, 0)} of it while the plant was closed.${top && top.d > 0.02 ? ` ${top.l.line.name} now needs ${pct(top.d, 0)} more electricity per unit than in the period before.` : ''}`} />
       <StatRow cols={6}>

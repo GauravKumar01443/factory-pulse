@@ -6,6 +6,8 @@ The plant runs live. Machines wear, stop, fail and get repaired as time passes. 
 
 **All data is simulated.** The plants, people, prices and failures are fictional. The failure model is trained and tested on simulated machines, so its scores say nothing about real equipment.
 
+The overview is a live 3D model of the plant (three.js) with a guided tour. Browsers without WebGL get a drawn floor plan with the same functions.
+
 ## Run it
 
 Demo in the browser, no server:
@@ -48,5 +50,6 @@ Set `TEST_DATABASE_URL` to run the backend tests on PostgreSQL. It drops and rec
 | `web/src/lib/pipeline.ts`, `backend/app/pipeline.py` | What happens to each hour of data: store, score, raise alerts |
 | `web/src/lib` | Calculations: `analytics`, `health`, `recommend`, `business`, `assistant`, `report` |
 | `web/src/pages`, `web/src/ui` | Screens and shared components |
+| `web/src/ui/twinScene.ts`, `web/src/ui/models.ts` | The 3D plant and its machine models |
 | `shared` | Roles, permissions and financial assumptions, read by both sides |
 | `docs/ARCHITECTURE.md` | Design decisions, data model, KPI and model definitions, what is missing |

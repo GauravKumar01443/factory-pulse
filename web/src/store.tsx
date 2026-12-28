@@ -36,7 +36,7 @@ const readRoute = () => location.hash.slice(1) || 'overview'
 
 export function StoreProvider({ first, plantState, session, onSignOut, children }: { first: Dataset; plantState: PlantState | undefined; session: Session | null; onSignOut: (() => void) | null; children: ReactNode }) {
   const [ds, setDs] = useState(first)
-  const now = useRef(first), plant = useRef<Plant | null>(null)
+  const site = useRef(first.factories[0]!.id), now = useRef(first), plant = useRef<Plant | null>(null)
   plant.current ??= API ? null : new Plant(first, plantState)
   const [scope, setScopeState] = useState<Scope>({ factory: ds.factories[0]!.id, line: null, machine: null, shift: null, from: Math.max(0, ds.meta.days - 30), to: ds.meta.days - 1 })
   const [role, setRoleState] = useState<Role>(session?.user.role ?? loadPrefs().role ?? 'plant_manager')
@@ -60,7 +60,7 @@ export function StoreProvider({ first, plantState, session, onSignOut, children 
     setDs(next)
     if (next.meta.days !== old.meta.days) setScopeState((s) => { const by = next.meta.days - old.meta.days; return s.to >= old.meta.days - 1 ? { ...s, from: s.from + by, to: s.to + by } : s }) // ranges that end now keep ending now
     if (next.meta.hours !== old.meta.hours) {
-      const known = new Set(old.alerts.map((x) => x.id)), crit = next.alerts.find((x) => !known.has(x.id) && x.severity === 'critical')
+      const known = new Set(old.alerts.map((x) => x.id)), crit = next.alerts.find((x) => !known.has(x.id) && x.severity === 'critical' && x.factory === site.current)
       if (crit) toast(crit.title, 'alert')
     }
     if (!API && (save || Date.now() - saveAt.current > 6000)) { saveAt.current = Date.now(); void saveDemo(next, plant.current!.s) }
@@ -104,6 +104,8 @@ export function StoreProvider({ first, plantState, session, onSignOut, children 
     if (theme !== 'system') document.documentElement.dataset.theme = theme
     else if (loadPrefs().theme === 'system') delete document.documentElement.dataset.theme
   }, [theme])
+
+  useEffect(() => { site.current = scope.factory }, [scope.factory])
 
   const go = useCallback((hash: string) => { if (location.hash.slice(1) === hash) setRoute(hash); else location.hash = hash }, [])
   const setScope = useCallback((p: Partial<Scope>) => setScopeState((s) => {

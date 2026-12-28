@@ -36,7 +36,7 @@ export function Downtime() {
   const r = (x: number, y?: number | null) => (y ? x / y - 1 : null), D = ({ x, y, good }: { x: number; y?: number | null; good: 'up' | 'down' }) => { const v = r(x, y); return <Delta value={v} text={v === null ? '' : signed(v, (n) => pct(n))} good={good} /> }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Downtime and root causes" lead={`${hours(k.unplannedMinutes, 0)} of unplanned machine downtime ${periodPhrase(ix, scope)}, worth about ${sek(m.cost)}. ${eighty.length === 1 ? 'One category explains' : `${num(eighty.length)} categories explain`} 80% of all lost ${unit === 'cost' ? 'value' : unit === 'events' ? 'events' : 'time'}: ${eighty.join(', ')}.`} />
       <StatRow cols={6}>

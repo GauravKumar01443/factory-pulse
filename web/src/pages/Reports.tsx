@@ -16,7 +16,7 @@ const TABS = [{ id: 'reports', label: 'Reports' }, { id: 'business-case', label:
 export function ReportsArea({ tab }: { tab: (typeof TABS)[number]['id'] }) {
   const { go } = useStore()
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Reports and business intelligence" lead={{ reports: 'Generate a report for the current filters, then export it.', 'business-case': 'What losses cost, and what acting on them is worth.', simulator: 'Try an improvement and see the estimated effect. Nothing here changes measured data.' }[tab]} />
       <div className="-mb-6"><Tabs label="Report views" items={[...TABS]} value={tab} onChange={go} /></div>

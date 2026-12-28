@@ -14,7 +14,7 @@ export function Alerts() {
   const list = base.filter((x) => (status === 'active' ? x.status !== 'resolved' : x.status === status) && (!type || x.type === type) && (!sev || x.severity === sev) && (!mine || x.assignee === user.name) && `${x.id} ${x.title} ${x.detail} ${x.machine}`.toLowerCase().includes(q.toLowerCase())).sort((x, y) => (status === 'resolved' ? 0 : Number(y.severity === 'critical') - Number(x.severity === 'critical')) || y.at.localeCompare(x.at))
   const open = list.filter((x) => x.status === 'open')
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Alerts" lead={`${plural(count('active'), 'alert')} not resolved. Alerts are raised by fixed rules, shown on each one. The date filter does not apply here.`} actions={can('alerts:manage') && open.length > 1 && <Button onClick={() => void (async () => { for (const x of open) await changeAlert(x.id, { status: 'acknowledged' }) })()}>Acknowledge {open.length} open</Button>} />
       </Band>

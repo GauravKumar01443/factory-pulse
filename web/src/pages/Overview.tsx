@@ -7,9 +7,8 @@ import { change, KPIS, ROLE_VIEW, type Block, type KpiId } from '../lib/kpiSpecs
 import { periodLabel, recommendations } from '../lib/recommend'
 import { ROLES, useStore } from '../store'
 import { LINE_COLORS, TimeChart } from '../ui/charts'
-import { Floor } from '../ui/Floor'
 import { Band, Button, cx, Delta, Empty, Meter, PageHead, Panel, Ring, Spark, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
-import { LiveStrip } from '../ui/LiveStrip'
+import { Twin } from '../ui/Twin'
 import { AlertRow, Measures, RecList } from '../ui/shared'
 
 export function Overview() {
@@ -55,8 +54,8 @@ export function Overview() {
   const spec = (id: KpiId) => KPIS.find((x) => x.id === id)!, oeeChange = change(spec('oee'), k, was), rest = view.kpis.filter((id) => !['oee', 'availability', 'efficiency', 'output'].includes(id)), out = change(spec('output'), k, was)
 
   return (
-    <div className="flex flex-col gap-4">
-      <Band><PageHead title={title} lead={lead} /><LiveStrip /><Floor /></Band>
+    <div className="page flex flex-col gap-4">
+      <Band><Twin head={<PageHead title={title} lead={lead} />} /></Band>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
         <section aria-label="OEE" className="card flex flex-col rounded-lg border border-line bg-panel p-5">
           <div className="flex items-baseline justify-between gap-3"><h2 className="text-base font-semibold" title={spec('oee').definition}>Equipment effectiveness</h2><Delta value={oeeChange.value} text={oeeChange.text} good="up" /></div>
@@ -76,7 +75,7 @@ export function Overview() {
         </div>
       </div>
       <Measures quiet />
-      <div className="grid gap-4 lg:grid-cols-2">{view.blocks.map((b) => <div key={b} className={cx('grid', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>
+      <div className="grid gap-4 lg:grid-cols-2">{view.blocks.map((b) => <div key={b} id={b === 'insights' ? 'actions' : undefined} className={cx('grid scroll-mt-4', blocks[b].span === 2 && 'lg:col-span-2')}>{blocks[b].node}</div>)}</div>
       <p className="text-xs text-mute">Hover over a figure for its definition. All definitions are listed in Settings.</p>
     </div>
   )

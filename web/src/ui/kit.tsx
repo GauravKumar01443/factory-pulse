@@ -83,7 +83,7 @@ export function Spark({ values, h = 54 }: { values: (number | null)[]; h?: numbe
   return <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" aria-hidden className="block w-full" style={{ height: h }}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--s1)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--s1)" stopOpacity="0" /></linearGradient></defs><polygon points={`0,${h} ${line} 100,${h}`} fill={`url(#${id})`} /><polyline points={line} fill="none" stroke="var(--s1)" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>
 }
 export const Meter = ({ value, color, label }: { value: number; color: string; label: string }) => (
-  <span role="img" aria-label={label} className="block h-1.5 w-full overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${color} 22%, var(--panel))` }}><span className="block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, value * 100))}%`, background: color }} /></span>
+  <span role="img" aria-label={label} className="block h-1.5 w-full overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${color} 22%, var(--panel))` }}><span className="fill block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, value * 100))}%`, background: color }} /></span>
 )
 export const Stat = ({ label, value, note, children }: { label: string; value: ReactNode; note?: ReactNode; children?: ReactNode }) => (
   <div className="flex flex-col gap-0.5 px-4 py-3"><span className="text-xs text-mute">{label}</span><span className="wide text-[21px] leading-7 font-semibold">{value}</span>{note && <span className="text-xs text-mute">{note}</span>}{children}</div>

@@ -29,7 +29,7 @@ export function Production() {
   const cur = detail[loss]!, total = tree.reduce((n, t) => n + t.minutes, 0), colors: Record<string, string> = { good: 'var(--s1)', stops: 'var(--s2)', speed: 'var(--s3)', quality: 'var(--s4)' }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Production analytics" lead={`${num(k.output)} good units ${periodPhrase(ix, scope)}, ${pct(k.attainment)} of target.${m.why && m.p ? ` Against ${periodLabel(ix, m.p)}, availability moved OEE by ${signed(m.why.availability, pts)}, performance by ${signed(m.why.performance, pts)} and quality by ${signed(m.why.quality, pts)}.` : ''}`} />
       <section className="grid items-stretch gap-px overflow-hidden card rounded-lg border border-line bg-line md:grid-cols-[1.2fr_repeat(3,1fr)] [&>*]:bg-panel">

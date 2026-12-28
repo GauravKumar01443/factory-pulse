@@ -7,7 +7,7 @@ import { failureCost } from '../lib/recommend'
 import type { SensorKind } from '../lib/types'
 import { useStore } from '../store'
 import { TimeChart } from '../ui/charts'
-import { MachinePicture } from '../ui/iso'
+import { MachineStage } from '../ui/Twin'
 import { Band, Button, cx, Empty, Note, Panel, Ring, Segmented, SimpleTable, Stat, StatRow, StateBadge, stateColor } from '../ui/kit'
 
 const SENSORS: { k: SensorKind; name: string; unit: string; d: number }[] = [{ k: 'vib', name: 'Vibration', unit: 'mm/s RMS', d: 1 }, { k: 'temp', name: 'Temperature', unit: '°C', d: 0 }, { k: 'pres', name: 'Pressure', unit: 'bar', d: 0 }, { k: 'cur', name: 'Motor current', unit: 'A', d: 0 }]
@@ -48,13 +48,13 @@ export function MachinePage({ id }: { id: string }) {
   const newOrder = () => startOrder({ machine: m.id, title: h.mode ? `Check for ${h.mode.label.toLowerCase()}` : `Inspect ${m.name.toLowerCase()}`, notes: h.mode?.action ?? '', type: h.risk >= 0.25 ? 'condition_based' : 'inspection', priority: h.state === 'critical' ? 'urgent' : h.state === 'warning' ? 'high' : 'normal', alertId: open.find((x) => x.type === 'equipment')?.id ?? null, source: open.some((x) => x.type === 'equipment') ? 'alert' : 'manual' })
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
         <div><Button small kind="plain" className="-ml-2.5" onClick={() => go('maintenance')}><ArrowLeft size={14} />All machines</Button></div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <MachinePicture kind={m.kind} color={stateColor[h.state]} className="-my-6 size-44 shrink-0 max-sm:size-32" />
-          <div className="flex-1 basis-64"><div className="flex flex-wrap items-center gap-3"><h1 className="wide text-[28px] leading-9 font-semibold max-sm:text-2xl">{m.id} {m.name}</h1><StateBadge state={h.state} /></div><p className="mt-1 text-mute">{m.kind} on {line.name}, installed {m.installed}. {h.status}.</p>{can('workorders:manage') && <Button kind="solid" className="mt-4" onClick={newOrder}><Plus size={16} />Create work order</Button>}</div>
-          <Ring value={h.health / 100} color={stateColor[h.state]} size={124} label={`Health score ${num(h.health)} of 100`}><span className="wide text-[30px] leading-8 font-semibold">{num(h.health)}</span><span className="text-xs text-mute">health of 100</span></Ring>
+        <div className="grid items-center gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="flex flex-wrap items-center gap-6"><Ring value={h.health / 100} color={stateColor[h.state]} size={132} label={`Health score ${num(h.health)} of 100`}><span className="wide text-[32px] leading-9 font-semibold">{num(h.health)}</span><span className="text-xs text-mute">health of 100</span></Ring>
+            <div className="flex-1 basis-60"><StateBadge state={h.state} /><h1 className="wide mt-2 text-[32px] leading-9 font-semibold max-sm:text-2xl">{m.id}<span className="block">{m.name}</span></h1><p className="mt-1.5 text-mute">{m.kind} on {line.name}, installed {m.installed}. {h.status}.</p>{can('workorders:manage') && <Button kind="solid" className="mt-4" onClick={newOrder}><Plus size={16} />Create work order</Button>}</div></div>
+          <MachineStage key={m.id} id={m.id} className="h-[340px] w-full max-sm:h-64" />
         </div>
         <StatRow cols={5}>
           <Stat label="Failure risk" value={pct(h.risk, 0)} note={`Within ${card.horizonHours} operating h`} />

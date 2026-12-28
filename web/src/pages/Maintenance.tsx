@@ -33,7 +33,7 @@ export function Maintenance() {
   const days = [...new Set(due.map((d) => d.at.slice(0, 10)))].slice(0, 14)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page flex flex-col gap-4">
       <Band>
       <PageHead title="Predictive maintenance" lead={`${n('critical') + n('warning') ? `${plural(n('critical') + n('warning'), 'machine')} of ${health.length} need attention.` : `All ${health.length} machines are healthy or in planned service.`} Risk is the modelled chance of failure within ${card.horizonHours} operating hours, scored on ${stamp(ds.meta.clock)}.`} actions={can('workorders:manage') && <Button kind="solid" onClick={() => startOrder({ source: 'manual', machine: scope.machine ?? '' })}><Plus size={16} />New work order</Button>} />
       <StatRow cols={4}>
